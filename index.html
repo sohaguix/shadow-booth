@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Shadow Booth</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 34 34%22%3E%3Crect width=%2234%22 height=%2234%22 rx=%226%22 fill=%22%23161E28%22/%3E%3Cpath d=%22M5 20C8 20 9 11 12 11s4 12 7 12 4-10 7-10 3 5 4 5%22 fill=%22none%22 stroke=%22%238AA6F5%22 stroke-width=%222.4%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M5 24C8 24 9 15 12 15s4 12 7 12 4-10 7-10 3 5 4 5%22 fill=%22none%22 stroke=%22%23F2A251%22 stroke-width=%222.4%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a library rail on the left; the booth on the right runs source → round → review,
+   splitting into two columns on wide screens. The round is a dark console in both themes. */
+:root {
+  --bg: #E9EDF1;
+  --panel: #FAFBFC;
+  --sunk: #DFE4EA;
+  --ink: #111820;
+  --muted: #54606E;
+  --line: #CCD3DB;
+  --model: #2A50BF;
+  --model-soft: rgb(42 80 191 / .13);
+  --you: #C2600C;
+  --you-soft: rgb(194 96 12 / .15);
+  --rec: #D02A41;
+  --good: #1B7A50;
+  --warn: #9C620E;
+  --console: #161E28;
+  --console-2: #1E2834;
+  --console-ink: #E6ECF2;
+  --console-muted: #8E9CAB;
+  --led-off: #2B3846;
+  --focus: #2A50BF;
+
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --r: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1318; --panel: #151C23; --sunk: #1B242D; --ink: #E4E9EE; --muted: #93A0AD; --line: #2A3540;
+    --model: #8AA6F5; --model-soft: rgb(138 166 245 / .16); --you: #F2A251; --you-soft: rgb(242 162 81 / .17);
+    --rec: #FF5D70; --good: #4CC48C; --warn: #E5AE4C;
+    --console: #0A0F14; --console-2: #121A22; --console-ink: #E6ECF2; --console-muted: #8392A2; --led-off: #22303D;
+    --focus: #8AA6F5;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1318; --panel: #151C23; --sunk: #1B242D; --ink: #E4E9EE; --muted: #93A0AD; --line: #2A3540;
+  --model: #8AA6F5; --model-soft: rgb(138 166 245 / .16); --you: #F2A251; --you-soft: rgb(242 162 81 / .17);
+  --rec: #FF5D70; --good: #4CC48C; --warn: #E5AE4C;
+  --console: #0A0F14; --console-2: #121A22; --console-ink: #E6ECF2; --console-muted: #8392A2; --led-off: #22303D;
+  --focus: #8AA6F5;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 15px/1.5 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+[hidden] { display: none !important; }
+button, input, textarea, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+h1, h2, h3, h4 { font-family: var(--font-display); margin: 0; text-wrap: balance; }
+p { margin: 0; }
+a { color: var(--model); }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.label {
+  font: 600 11px/1.2 var(--font-display); font-stretch: 112%;
+  text-transform: uppercase; letter-spacing: .09em; color: var(--muted);
+}
+
+/* ---------- header ---------- */
+.top {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 28px;
+  max-width: 1440px; margin: 0 auto;
+  padding-block: 18px 6px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.mark { width: 34px; height: 34px; display: block; flex: none; }
+.brand h1 { font-size: 19px; font-weight: 800; font-stretch: 125%; text-transform: uppercase; letter-spacing: .05em; line-height: 1; }
+.brand p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.stats { display: flex; gap: 26px; margin: 0; }
+.stats div { display: grid; gap: 2px; }
+.stats dt { font: 600 11px/1.2 var(--font-display); font-stretch: 112%; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
+.stats dd { margin: 0; font: 600 16px/1.2 var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---------- layout ---------- */
+.layout {
+  display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; align-items: start;
+  max-width: 1440px; margin: 0 auto;
+  padding-block: 14px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); }
+
+/* ---------- library ---------- */
+.library { position: sticky; top: 12px; max-height: calc(100vh - 24px); display: flex; flex-direction: column; min-width: 0; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); }
+.tabs button {
+  border: 0; background: none; padding: 12px 6px 10px; cursor: pointer;
+  font: 600 12px/1 var(--font-display); font-stretch: 112%; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.pane { overflow: auto; padding: 12px; display: grid; gap: 12px; align-content: start; min-height: 0; }
+.add-row { display: flex; gap: 6px; }
+.add-row input { flex: 1; min-width: 0; }
+.input, .add-row input, textarea, select {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px;
+}
+textarea { width: 100%; resize: vertical; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.row {
+  width: 100%; text-align: left; border: 0; background: none; cursor: pointer;
+  padding: 8px 10px; border-radius: 4px; display: grid; gap: 2px;
+}
+.row:hover { background: var(--sunk); }
+.row[aria-current="true"] { background: var(--model-soft); }
+.row .t { font-weight: 600; line-height: 1.3; }
+.row .m { font-size: 12px; color: var(--muted); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.sublist { list-style: none; margin: 0 0 4px 12px; padding: 0 0 0 8px; border-left: 1px solid var(--line); display: grid; gap: 1px; }
+.sublist .row { padding: 6px 8px; }
+.sublist .t { font-weight: 400; font-size: 14px; }
+.group-h { padding: 6px 10px 2px; }
+.note { font-size: 13px; color: var(--muted); }
+.file-drop {
+  display: grid; place-items: center; gap: 4px; text-align: center; padding: 18px 12px; cursor: pointer;
+  border: 1px dashed var(--line); border-radius: var(--r); color: var(--muted);
+}
+.file-drop strong { color: var(--ink); }
+.file-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.file-drop:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.row .stress { color: var(--you); font-weight: 700; }
+.row .pz, .row .pitch { color: var(--model); }
+.find-status { font-size: 13px; color: var(--muted); padding: 2px 2px 6px; }
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px solid var(--line); background: var(--panel); border-radius: 4px;
+  padding: 7px 12px; cursor: pointer; font-weight: 600; font-size: 14px; white-space: nowrap;
+}
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.btn.ghost { border-color: transparent; background: none; }
+.btn.danger { color: var(--rec); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.btn:disabled { opacity: .45; cursor: default; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.seg button { border: 0; background: var(--panel); padding: 7px 11px; cursor: pointer; font-weight: 600; font-size: 13px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+
+/* ---------- booth ---------- */
+.booth { display: grid; gap: 20px; min-width: 0; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.col { display: grid; gap: 20px; min-width: 0; }
+@media (min-width: 1280px) {
+  .booth { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); }
+}
+.card { padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.source-head { display: flex; justify-content: space-between; gap: 12px; align-items: start; flex-wrap: wrap; }
+.source-head h2 { font-size: 23px; font-weight: 700; line-height: 1.2; margin-top: 4px; }
+.source-head > div { min-width: 0; flex: 1 1 260px; }
+.player {
+  position: relative; aspect-ratio: 16 / 9; max-width: 100%; background: #000; border-radius: 4px; overflow: hidden;
+}
+.player iframe, .player video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.player.audio { aspect-ratio: auto; height: 120px; background: var(--sunk); display: grid; place-items: center; }
+.player-msg {
+  position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; text-align: center; padding: 20px;
+  background: var(--console); color: var(--console-ink);
+}
+.player-msg a { color: var(--console-ink); }
+.audio-name { font: 600 14px/1.3 var(--font-mono); color: var(--muted); padding: 0 16px; text-align: center; overflow-wrap: anywhere; }
+.timeline-wrap { display: grid; gap: 6px; }
+.timeline { width: 100%; height: 64px; display: block; cursor: crosshair; touch-action: none; border-radius: 4px; background: var(--sunk); }
+.timeline-meta { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+.segment { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; }
+.seg-field { display: grid; gap: 4px; }
+.seg-field .ctl { display: flex; gap: 6px; }
+.time { width: 92px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: center; }
+.seg-len { font: 600 13px/1 var(--font-mono); color: var(--muted); margin-left: 8px; }
+.tune { border-top: 1px solid var(--line); padding-top: 10px; }
+.tune summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--muted); }
+.tune[open] summary { margin-bottom: 12px; }
+.lines { display: grid; gap: 8px; }
+.lines-head { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
+.lines-head .note { flex: 1 1 200px; }
+.line-list { position: relative; list-style: none; margin: 0; padding: 0; max-height: 252px; overflow: auto; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
+.line-list:empty { display: none; }
+.line {
+  width: 100%; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: baseline;
+  text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 8px 10px; cursor: pointer; font-size: 15px; line-height: 1.4;
+}
+.line-list li:last-child .line { border-bottom: 0; }
+.line:hover { background: var(--sunk); }
+.line[aria-current="true"] { background: var(--model-soft); }
+.line[aria-current="true"] .lt { color: var(--model); font-weight: 600; }
+.line .lt { color: var(--muted); font-size: 12px; }
+.line .chip { align-self: center; }
+.transport { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.transport .playhead { margin-left: auto; color: var(--muted); font-size: 14px; }
+.field { display: grid; gap: 6px; }
+.clip-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.clip-state { font-size: 13px; color: var(--muted); }
+.eyebrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.chip {
+  font: 600 11px/1 var(--font-display); font-stretch: 112%; text-transform: uppercase; letter-spacing: .08em;
+  padding: 5px 7px; border-radius: 3px; background: var(--sunk); color: var(--muted);
+}
+.chip.model { background: var(--model-soft); color: var(--model); }
+.chip.you { background: var(--you-soft); color: var(--you); }
+.chip.good { color: var(--good); }
+.chip.warn { color: var(--warn); }
+
+.vinh-says { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.say-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.say-chips .btn { font-weight: 600; }
+.say-chips .missing { padding: 7px 10px; border: 1px dashed var(--line); border-radius: 4px; color: var(--muted); font-size: 14px; }
+
+.says-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.unit-lessons { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
+.path-row { border: 1px solid var(--line); background: var(--model-soft); }
+.path-row:hover { background: var(--model-soft); border-color: var(--model); }
+
+/* ---------- path ---------- */
+.booth.path-mode > .col { display: none; }
+.path { grid-column: 1 / -1; gap: 20px; }
+.path-head { display: flex; justify-content: space-between; align-items: start; gap: 16px; flex-wrap: wrap; }
+.path-head > div { flex: 1 1 360px; min-width: 0; display: grid; gap: 8px; }
+.path-head h2 { font-size: 26px; font-weight: 700; line-height: 1.15; }
+.path-cols { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 28px; align-items: start; }
+.routine { display: grid; gap: 10px; align-content: start; }
+.routine-list { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+.routine-list b { font-family: var(--font-mono); font-weight: 600; font-size: 13px; color: var(--model); margin-right: 6px; }
+.levels { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.level { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; padding: 16px 0; border-top: 1px solid var(--line); }
+.level:first-child { border-top: 0; padding-top: 0; }
+.level-n { font: 800 26px/1 var(--font-display); font-stretch: 120%; color: var(--muted); }
+.level[data-state="current"] .level-n { color: var(--model); }
+.level[data-state="done"] .level-n { color: var(--good); }
+.level-body { display: grid; gap: 6px; min-width: 0; }
+.level-title { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.level-title h3 { font-size: 18px; font-weight: 700; }
+.level-check { font-size: 13px; color: var(--muted); }
+.level-check b { color: var(--ink); }
+.unit-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.unit-chip { border: 1px solid var(--line); background: var(--panel); border-radius: 4px; padding: 6px 10px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.unit-chip:hover { border-color: var(--muted); }
+.unit-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); flex: none; }
+.unit-chip[data-state="started"] i { background: var(--model); }
+.unit-chip[data-state="solid"] i { background: var(--good); }
+.level-bar { height: 4px; background: var(--sunk); border-radius: 2px; overflow: hidden; max-width: 320px; }
+.level-bar span { display: block; height: 100%; background: var(--good); }
+@media (max-width: 900px) { .path-cols { grid-template-columns: minmax(0, 1fr); } }
+
+/* script / teleprompter */
+.script { display: grid; gap: 6px; font-size: 22px; line-height: 1.45; font-weight: 400; }
+.script.small { font-size: 18px; }
+.script .stress { font-weight: 700; color: var(--you); }
+.script .pz { color: var(--model); font-weight: 700; padding: 0 .18em; }
+.script .pz-long { letter-spacing: -.05em; }
+.script .pitch { color: var(--model); font-size: .85em; }
+.script .dir { font-size: 14px; color: var(--muted); font-style: italic; font-family: var(--font-body); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); }
+.legend b { color: var(--ink); font-family: var(--font-mono); font-weight: 600; }
+.cue { font-size: 15px; color: var(--ink); max-width: 62ch; }
+
+/* ---------- console (round) ---------- */
+.console {
+  background: var(--console); color: var(--console-ink); border-radius: var(--r); padding: 18px;
+  display: grid; gap: 14px; border: 1px solid var(--console-2);
+}
+.console .label { color: var(--console-muted); }
+.console-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.console-head h3 { font-size: 13px; font-weight: 700; font-stretch: 118%; text-transform: uppercase; letter-spacing: .1em; }
+.console .seg { border-color: var(--led-off); }
+.console .seg button { background: var(--console-2); color: var(--console-muted); }
+.console .seg button + button { border-left-color: var(--led-off); }
+.console .seg button[aria-pressed="true"] { background: var(--console-ink); color: var(--console); }
+.mode-help { font-size: 14px; color: var(--console-muted); max-width: 62ch; }
+.deck { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; }
+.rec {
+  width: 88px; height: 88px; border-radius: 50%; border: 0; cursor: pointer; position: relative; flex: none;
+  background: radial-gradient(circle at 50% 38%, #F0576B, var(--rec) 62%);
+  box-shadow: 0 0 0 5px var(--console-2), 0 0 0 6px var(--led-off), inset 0 -6px 12px rgb(0 0 0 / .25);
+  color: #fff; font: 700 12px/1.1 var(--font-display); font-stretch: 115%; text-transform: uppercase; letter-spacing: .08em;
+}
+.rec:disabled { filter: grayscale(.8); opacity: .5; cursor: default; }
+.rec[data-state="listen"] { background: radial-gradient(circle at 50% 38%, #6F8FEF, #2F57C9 62%); }
+.rec[data-state="record"] { animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 5px var(--console-2), 0 0 0 14px rgb(208 42 65 / .35), inset 0 -6px 12px rgb(0 0 0 / .25); } }
+@media (prefers-reduced-motion: reduce) { .rec[data-state="record"] { animation: none; } }
+.deck-main { display: grid; gap: 10px; min-width: 0; }
+.round-status { font: 700 20px/1.2 var(--font-display); font-stretch: 105%; }
+.round-sub { font-size: 13px; color: var(--console-muted); min-height: 1.3em; }
+.meter { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; height: 10px; }
+.meter i { background: var(--led-off); border-radius: 1px; }
+.meter i.on { background: #39C17A; }
+.meter i.on.hot { background: #E7B53C; }
+.meter i.on.clip { background: #F0576B; }
+.live { width: 100%; height: 72px; display: block; background: var(--console-2); border-radius: 4px; }
+.countdown { height: 3px; background: var(--led-off); border-radius: 2px; overflow: hidden; }
+.countdown span { display: block; height: 100%; width: 0; background: var(--console-ink); }
+.teleprompter { border-top: 1px solid var(--led-off); padding-top: 12px; display: grid; gap: 6px; }
+.teleprompter .script { color: var(--console-ink); font-size: 20px; }
+.teleprompter .script .stress { color: #F2A251; }
+.teleprompter .script .pz, .teleprompter .script .pitch { color: #8AA6F5; }
+.teleprompter .script .dir { color: var(--console-muted); }
+.hint { font-size: 12px; color: var(--console-muted); }
+.hint kbd { font: 600 11px var(--font-mono); border: 1px solid var(--led-off); border-radius: 3px; padding: 1px 5px; }
+
+/* ---------- review ---------- */
+#review-body { display: grid; gap: 16px; min-width: 0; }
+.review-head { display: flex; justify-content: space-between; align-items: start; gap: 10px; flex-wrap: wrap; }
+.review-head h3 { font-size: 18px; font-weight: 700; }
+.legend-voices { display: flex; gap: 14px; font-size: 13px; color: var(--muted); align-items: center; }
+.legend-voices span::before { content: ""; display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; background: currentColor; }
+.legend-voices .lm { color: var(--model); }
+.legend-voices .ly { color: var(--you); }
+.legend-voices em { font-style: normal; color: var(--muted); }
+.contour { width: 100%; height: 220px; display: block; }
+.playbar { display: flex; flex-wrap: wrap; gap: 8px; }
+.metrics { display: flex; flex-wrap: wrap; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.metric { flex: 1 1 140px; background: var(--panel); padding: 12px; display: grid; gap: 4px; align-content: start; }
+.metric .v { font: 600 22px/1.1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.metric .v small { font-size: 13px; color: var(--muted); font-weight: 400; }
+.metric .s { font-size: 12px; color: var(--muted); }
+.metric .flag { font-size: 12px; font-weight: 700; }
+.metric .flag.good { color: var(--good); }
+.metric .flag.warn { color: var(--warn); }
+.coach { margin: 0; padding-left: 18px; display: grid; gap: 6px; max-width: 70ch; }
+.selfcheck { display: grid; gap: 8px; }
+.check { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.check .q { display: grid; gap: 2px; min-width: 0; }
+.check .q b { font-weight: 700; }
+.check .q span { font-size: 13px; color: var(--muted); }
+.rate { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.rate button { border: 0; background: var(--panel); padding: 6px 9px; font-size: 12px; font-weight: 600; cursor: pointer; color: var(--muted); }
+.rate button + button { border-left: 1px solid var(--line); }
+.rate button[aria-pressed="true"][data-v="1"] { background: var(--warn); color: var(--panel); }
+.rate button[aria-pressed="true"][data-v="2"] { background: var(--model); color: var(--panel); }
+.rate button[aria-pressed="true"][data-v="3"] { background: var(--good); color: var(--panel); }
+.empty { display: grid; gap: 10px; }
+.method { margin: 0; padding-left: 20px; display: grid; gap: 8px; max-width: 64ch; }
+.method b { font-weight: 700; }
+
+/* ---------- takes ---------- */
+.takes-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.takes-head h3 { font-size: 18px; font-weight: 700; }
+.trend { width: 100%; height: 70px; display: block; }
+.take-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.take { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.take[aria-current="true"] .take-t { color: var(--you); }
+.take-t { font-weight: 700; }
+.take-m { font: 13px/1.4 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.take-a { display: flex; gap: 4px; flex-wrap: wrap; justify-content: end; }
+.dots { display: inline-flex; gap: 3px; vertical-align: middle; margin-left: 6px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.dots i[data-v="1"] { background: var(--warn); }
+.dots i[data-v="2"] { background: var(--model); }
+.dots i[data-v="3"] { background: var(--good); }
+
+/* ---------- dialog / toast ---------- */
+dialog { border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--ink); padding: 0; width: min(560px, calc(100vw - 32px)); }
+dialog::backdrop { background: rgb(10 14 20 / .45); }
+.dlg { padding: 20px; display: grid; gap: 14px; }
+.dlg h3 { font-size: 18px; }
+.dlg .row2 { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 10px; }
+.dlg .acts { display: flex; justify-content: end; gap: 8px; flex-wrap: wrap; }
+.ins { display: flex; flex-wrap: wrap; gap: 6px; }
+.toast {
+  position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  background: var(--ink); color: var(--panel); padding: 10px 16px; border-radius: 4px; font-weight: 600; font-size: 14px;
+  max-width: calc(100vw - 32px); z-index: 20;
+}
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .library { position: static; max-height: 380px; }
+  .stats { gap: 18px; }
+}
+@media (max-width: 520px) {
+  .deck { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .rec { width: 76px; height: 76px; }
+  .script { font-size: 19px; }
+  .dlg .row2 { grid-template-columns: minmax(0, 1fr); }
+  .transport .playhead { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 34 34" aria-hidden="true">
+      <rect x="0.5" y="0.5" width="33" height="33" rx="5" fill="var(--console)" stroke="var(--line)"/>
+      <path d="M5 20 C8 20 9 11 12 11 S16 23 19 23 S23 13 26 13 S29 18 30 18" fill="none" stroke="var(--model)" stroke-width="2" stroke-linecap="round"/>
+      <path d="M5 23 C8 23 9 14 12 14 S16 26 19 26 S23 16 26 16 S29 21 30 21" fill="none" stroke="var(--you)" stroke-width="2" stroke-linecap="round" opacity=".9"/>
+    </svg>
+    <div>
+      <h1>Shadow Booth</h1>
+      <p>Listen. Repeat. Record. Review.</p>
+    </div>
+  </div>
+  <dl class="stats">
+    <div><dt>Today</dt><dd id="st-today">0 takes</dd></div>
+    <div><dt>Spoken this week</dt><dd id="st-mins">0.0 min</dd></div>
+    <div><dt>Streak</dt><dd id="st-streak">0 days</dd></div>
+  </dl>
+</header>
+
+<main class="layout">
+  <aside class="library panel" aria-label="Library">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-videos" data-tab="videos" aria-selected="true" aria-controls="pane-videos">Videos</button>
+      <button role="tab" id="tab-sounds" data-tab="sounds" aria-selected="false" aria-controls="pane-sounds">Accent</button>
+      <button role="tab" id="tab-drills" data-tab="drills" aria-selected="false" aria-controls="pane-drills">Drills</button>
+      <button role="tab" id="tab-files" data-tab="files" aria-selected="false" aria-controls="pane-files">Files</button>
+    </div>
+    <section class="pane" id="pane-videos" role="tabpanel" aria-labelledby="tab-videos">
+      <form class="add-row" id="add-yt">
+        <input id="yt-url" type="url" inputmode="url" placeholder="Paste any YouTube link to shadow it" aria-label="YouTube link" autocomplete="off">
+        <button class="btn" type="submit">Add</button>
+      </form>
+      <p class="note" id="feed-note">Rachel’s English for American sounds, Vinh Giang for delivery. Each video is split into lines from its captions, ready to shadow.</p>
+      <ul class="list" id="video-list"></ul>
+    </section>
+    <section class="pane" id="pane-sounds" role="tabpanel" aria-labelledby="tab-sounds" hidden>
+      <button class="row path-row" type="button" data-open="path" id="path-row">
+        <span class="t">Your path, basic to advanced</span><span class="m" id="path-row-meta">American accent · 5 levels</span>
+      </button>
+      <form class="add-row" id="find-form" role="search">
+        <input id="find-q" type="search" placeholder="Hear a native speaker say a word" aria-label="Word or phrase to find in the prepared videos" autocomplete="off">
+        <button class="btn" type="submit">Find</button>
+      </form>
+      <div id="find-results"></div>
+      <div id="sound-list" class="list"></div>
+    </section>
+    <section class="pane" id="pane-drills" role="tabpanel" aria-labelledby="tab-drills" hidden>
+      <button class="btn" id="new-drill" type="button">New drill from your own script</button>
+      <div id="drill-list" class="list"></div>
+    </section>
+    <section class="pane" id="pane-files" role="tabpanel" aria-labelledby="tab-files" hidden>
+      <label class="file-drop" id="file-drop">
+        <strong>Add an audio or video file</strong>
+        <span class="note">MP3, M4A, WAV or MP4. Local files get a side-by-side melody comparison.</span>
+        <input type="file" id="file-input" accept="audio/*,video/*">
+      </label>
+      <ul class="list" id="file-list"></ul>
+    </section>
+  </aside>
+
+  <div class="booth" id="booth">
+    <section class="panel card path" id="path-view" aria-labelledby="path-h" hidden>
+      <div class="path-head">
+        <div>
+          <div class="eyebrow"><span class="chip model">American accent</span><span class="label">Basic to advanced · about 12 weeks</span></div>
+          <h2 id="path-h">Your path to a clear American accent</h2>
+          <p class="cue">Work through the levels in order. Each unit takes a few days: hear the sound from a native speaker, shadow it, record yourself and score yourself. Move on when the level’s check sounds right to you.</p>
+        </div>
+        <button class="btn primary" id="path-next" type="button">Start Level 1</button>
+      </div>
+      <div class="path-cols">
+        <div class="routine">
+          <span class="label">Every day, 25 minutes</span>
+          <ol class="routine-list" id="path-routine"></ol>
+          <p class="note" id="path-weekly"></p>
+          <span class="label">Who to copy</span>
+          <p class="note"><b>Rachel’s English</b>, a native American accent coach, for every sound in the path. <b>Vinh Giang</b> for delivery: melody, pauses, pace and energy. His accent is Australian, so don’t copy his vowels or his R.</p>
+        </div>
+        <ol class="levels" id="path-levels"></ol>
+      </div>
+    </section>
+    <div class="col">
+      <!-- source: YouTube video or local file -->
+      <section class="panel card" id="source-view" aria-labelledby="src-title">
+        <div class="source-head">
+          <div>
+            <div class="eyebrow"><span class="chip model" id="src-kind">YouTube</span><span class="label" id="src-sub">Vinh Giang</span></div>
+            <h2 id="src-title">Pick a video</h2>
+          </div>
+          <div class="clip-actions">
+            <button class="btn ghost" id="back-to" type="button" hidden></button>
+            <a id="src-link" class="btn ghost" href="#" target="_blank" rel="noopener">Open on YouTube ↗</a>
+          </div>
+        </div>
+        <div class="player" id="player">
+          <div id="yt-host"><div id="yt-player"></div></div>
+          <video id="file-player" playsinline preload="metadata" hidden></video>
+          <p class="audio-name" id="audio-name" hidden></p>
+          <div class="player-msg" id="player-msg" hidden></div>
+        </div>
+        <div class="lines" id="lines-wrap" hidden>
+          <div class="lines-head">
+            <span class="label">Lines in this video</span>
+            <span class="note" id="lines-status" role="status"></span>
+            <button class="btn ghost" id="lines-retry" type="button" hidden>Try again</button>
+          </div>
+          <ol class="line-list" id="line-list"></ol>
+        </div>
+        <div class="transport">
+          <button class="btn" id="prev-line" type="button" hidden aria-label="Previous line">← Prev</button>
+          <button class="btn primary" id="play-line" type="button">Play line</button>
+          <button class="btn" id="next-line" type="button" hidden aria-label="Next line">Next →</button>
+          <button class="btn" id="loop" type="button" aria-pressed="false">Loop</button>
+          <div class="seg" role="group" aria-label="Speed" id="speed">
+            <button type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+            <button type="button" data-speed="0.75" aria-pressed="false">0.75×</button>
+            <button type="button" data-speed="1" aria-pressed="true">1×</button>
+          </div>
+          <span class="playhead mono" id="playhead">0:00.0</span>
+        </div>
+        <div class="timeline-wrap">
+          <canvas class="timeline" id="timeline" aria-label="Timeline. Click to move the playhead, drag to select a line."></canvas>
+          <div class="timeline-meta">
+            <span class="note">Drag across the timeline to select your own line. Click to move the playhead.</span>
+            <button class="btn ghost" id="zoom" type="button" aria-pressed="true">Zoom to clip</button>
+          </div>
+        </div>
+        <details class="tune" id="tune">
+          <summary>Fine-tune the timing <output class="seg-len" id="seg-len" for="seg-a seg-b">8.0 s</output></summary>
+          <div class="segment">
+            <div class="seg-field">
+              <label class="label" for="seg-a">Start (A)</label>
+              <div class="ctl"><input class="input time" id="seg-a" inputmode="decimal" autocomplete="off"><button class="btn" id="set-a" type="button">Set to playhead</button></div>
+            </div>
+            <div class="seg-field">
+              <label class="label" for="seg-b">End (B)</label>
+              <div class="ctl"><input class="input time" id="seg-b" inputmode="decimal" autocomplete="off"><button class="btn" id="set-b" type="button">Set to playhead</button></div>
+            </div>
+          </div>
+        </details>
+        <div class="field">
+          <label class="label" for="line-text">What the speaker says in this line</label>
+          <textarea id="line-text" rows="2" placeholder="Type the words you hear. Mark pauses with | and stressed words with *word*."></textarea>
+        </div>
+        <div class="clip-actions">
+          <button class="btn" id="save-clip" type="button">Save clip</button>
+          <button class="btn ghost" id="new-clip" type="button">New clip from this video</button>
+          <button class="btn ghost danger" id="delete-clip" type="button">Delete clip</button>
+          <span class="clip-state" id="clip-state" role="status"></span>
+        </div>
+      </section>
+
+      <!-- source: drill -->
+      <section class="panel card" id="drill-view" aria-labelledby="drill-title" hidden>
+        <div class="source-head">
+          <div>
+            <div class="eyebrow"><span class="chip you" id="drill-skill">Melody</span><span class="label">Script drill</span></div>
+            <h2 id="drill-title"></h2>
+          </div>
+          <div class="clip-actions">
+            <button class="btn ghost" id="edit-drill" type="button">Edit</button>
+            <button class="btn ghost danger" id="delete-drill" type="button">Delete</button>
+          </div>
+        </div>
+        <p class="cue" id="drill-cue"></p>
+        <div class="transport" id="drill-transport" hidden>
+          <button class="btn primary" id="drill-play" type="button">Play model</button>
+          <button class="btn" id="drill-loop" type="button" aria-pressed="false">Loop</button>
+          <div class="seg" role="group" aria-label="Speed" id="drill-speed">
+            <button type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+            <button type="button" data-speed="0.75" aria-pressed="false">0.75×</button>
+            <button type="button" data-speed="1" aria-pressed="true">1×</button>
+          </div>
+          <span class="playhead mono" id="drill-len"></span>
+        </div>
+        <div class="legend">
+          <span><b>*word*</b> stress it</span><span><b>|</b> short pause</span><span><b>‖</b> long pause</span><span><b>↗ ↘</b> pitch rises or falls</span>
+        </div>
+        <p class="note" id="drill-meta"></p>
+        <div class="vinh-says" id="vinh-says" hidden>
+          <div class="says-head">
+            <span class="label" id="says-h">Hear a native American speaker say these words</span>
+            <div class="seg" role="group" aria-label="Speaker" id="speaker">
+              <button type="button" data-speaker="american" aria-pressed="true">American</button>
+              <button type="button" data-speaker="vinh" aria-pressed="false">Vinh</button>
+            </div>
+          </div>
+          <div class="say-chips" id="say-chips"></div>
+          <p class="note" id="say-note"></p>
+        </div>
+        <div class="unit-lessons" id="unit-lessons" hidden>
+          <span class="label">Rachel’s English lessons on this</span>
+          <ul class="list" id="unit-lesson-list"></ul>
+          <p class="note" id="unit-lesson-note"></p>
+        </div>
+      </section>
+
+      <!-- the round -->
+      <section class="console" id="round" aria-labelledby="round-h">
+        <div class="console-head">
+          <h3 id="round-h">Your round</h3>
+          <div class="seg" role="group" aria-label="Practice mode" id="mode">
+            <button type="button" data-mode="echo" aria-pressed="true">Echo</button>
+            <button type="button" data-mode="shadow" aria-pressed="false">Shadow</button>
+          </div>
+        </div>
+        <p class="mode-help" id="mode-help"></p>
+        <div class="deck">
+          <button class="rec" id="rec" type="button" data-state="idle">Start</button>
+          <div class="deck-main">
+            <p class="round-status" id="round-status" role="status">Ready</p>
+            <p class="round-sub" id="round-sub"></p>
+            <div class="meter" id="meter" aria-hidden="true"></div>
+            <div class="countdown" aria-hidden="true"><span id="countdown"></span></div>
+          </div>
+        </div>
+        <canvas class="live" id="live" aria-label="Live pitch of your voice"></canvas>
+        <div class="teleprompter" id="teleprompter">
+          <span class="label">Say</span>
+          <div class="script" id="say"></div>
+        </div>
+        <p class="hint"><kbd>Space</kbd> play line · <kbd>R</kbd> start or finish a round · <kbd>L</kbd> loop · <kbd>N</kbd> / <kbd>P</kbd> next or previous line</p>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="panel card" id="review" aria-labelledby="review-h">
+        <div id="review-empty" class="empty">
+          <h3 id="review-h">How to practise a line</h3>
+          <ol class="method">
+            <li><b>Pick one line.</b> Five to ten seconds is enough. Drag across the timeline to select it.</li>
+            <li><b>Loop it at 0.75×</b> until you can hum the melody without the words.</li>
+            <li><b>Echo it three times.</b> The speaker says it, you repeat straight after.</li>
+            <li><b>Shadow it at 1×.</b> Speak along, a split second behind. Use headphones.</li>
+            <li><b>Record and review.</b> Copy the high notes, the pauses and the face, then go again.</li>
+          </ol>
+          <p class="note">Your takes, their scores and your recordings stay in this browser on this computer.</p>
+        </div>
+        <div id="review-body" hidden>
+          <div class="review-head">
+            <div>
+              <span class="label" id="review-when"></span>
+              <h3 id="review-title">Take</h3>
+            </div>
+            <div class="legend-voices"><span class="lm" id="lg-model">Vinh</span><span class="ly">You</span></div>
+          </div>
+          <canvas class="contour" id="contour" aria-label="Pitch contour: model and your take"></canvas>
+          <p class="note" id="contour-note" hidden>The model’s pitch line shows for local files and voiced drills only, because YouTube doesn’t let other pages measure its audio. Add a short clip of the line under Files to compare melodies side by side.</p>
+          <div class="playbar">
+            <button class="btn primary" id="play-both" type="button">Model, then me</button>
+            <button class="btn" id="play-me" type="button">Play me</button>
+            <button class="btn" id="play-model" type="button">Play model</button>
+            <a class="btn ghost" id="dl-take" href="#" download>Download take</a>
+          </div>
+          <div class="metrics" id="metrics"></div>
+          <div class="field">
+            <span class="label">Coach notes</span>
+            <ul class="coach" id="coach"></ul>
+          </div>
+          <div class="selfcheck">
+            <span class="label">Record and review: score yourself</span>
+            <div id="checks"></div>
+            <label class="label" for="take-note">Note for next time</label>
+            <textarea id="take-note" rows="2" placeholder="e.g. Go higher on “never”. Hold the pause before the last line."></textarea>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel card" id="takes" aria-labelledby="takes-h">
+        <div class="takes-head">
+          <h3 id="takes-h">Takes on this line</h3>
+          <span class="label" id="takes-count"></span>
+        </div>
+        <canvas class="trend" id="trend" aria-label="Melody range across takes" hidden></canvas>
+        <ul class="take-list" id="take-list"></ul>
+        <p class="note" id="takes-empty">No takes yet. Press Start to record your first one.</p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<dialog id="drill-dlg" aria-labelledby="drill-dlg-h">
+  <form class="dlg" id="drill-form" method="dialog">
+    <h3 id="drill-dlg-h">New drill</h3>
+    <div class="row2">
+      <div class="field"><label class="label" for="d-title">Title</label><input class="input" id="d-title" required maxlength="80" placeholder="My introduction"></div>
+      <div class="field"><label class="label" for="d-skill">Skill</label>
+        <select id="d-skill"><option>Melody</option><option>Pause</option><option>Pace</option><option>Stress</option><option>Face</option><option>Conversation</option><option selected>My script</option></select>
+      </div>
+    </div>
+    <div class="field"><label class="label" for="d-cue">Coaching cue (optional)</label><input class="input" id="d-cue" maxlength="200" placeholder="Slow down on the last line."></div>
+    <div class="field">
+      <label class="label" for="d-lines">Script, one line per row</label>
+      <textarea id="d-lines" rows="6" required placeholder="Hi, I'm Maya. ||&#10;I design dashboards | that teams *actually* use. ↘"></textarea>
+      <div class="ins" aria-label="Insert notation">
+        <button class="btn" type="button" data-ins="|">| short pause</button>
+        <button class="btn" type="button" data-ins="||">‖ long pause</button>
+        <button class="btn" type="button" data-ins="↗">↗ rise</button>
+        <button class="btn" type="button" data-ins="↘">↘ fall</button>
+        <button class="btn" type="button" data-ins="**">*stress*</button>
+      </div>
+    </div>
+    <div class="acts">
+      <button class="btn ghost" type="button" id="d-cancel">Cancel</button>
+      <button class="btn primary" type="submit" id="d-save">Save drill</button>
+    </div>
+  </form>
+</dialog>
+
+<audio id="take-audio" preload="auto"></audio>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
