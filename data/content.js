@@ -1,9 +1,8 @@
-// Seed content for Shadow Booth.
+// Practice content for Shadow Booth. Add a unit here and to a level in PATH, and it appears everywhere.
 // Videos: Vinh Giang's public channel feed (latest uploads about voice and conversation, 9–19 Oct 2026).
 // serve.py refreshes this list from the live feed each time the booth starts.
-window.SB_CHANNEL = { name: 'Vinh Giang', id: 'UC9K9Wnz6t4cLnCdTzAVrXqQ', handle: '@askvinh' };
 
-window.SB_VIDEOS = [
+export const VIDEOS = [
   { videoId: '5HRoQpGk1ck', title: 'Why people judge you by your voice', date: '2026-10-16' },
   { videoId: '2XJWEsAdcp4', title: 'Is it possible to change your voice?', date: '2026-10-13' },
   { videoId: '9nl_jdkG220', title: "Here's how to discover your voice", date: '2026-10-14' },
@@ -19,7 +18,7 @@ window.SB_VIDEOS = [
 
 // Script notation: *word* = stress, | = short pause, || = long pause,
 // ↗ / ↘ = pitch rises / falls, [text] = a direction that is not spoken.
-window.SB_DRILLS = [
+export const DRILLS = [
   {
     id: 'melody-really', skill: 'Melody', title: 'Three ways to say "really"',
     cue: 'Same word, three meanings. The melody carries the meaning, so make each one sound completely different.',
@@ -89,16 +88,16 @@ window.SB_DRILLS = [
 
 // Model audio for the seeded drills, voiced by "Charlie", a stock Australian voice from the ElevenLabs library.
 // It is an original teacher voice, not a copy of Vinh's.
-window.SB_DRILL_VOICE = 'Charlie (ElevenLabs)';
+export const DRILL_VOICE = 'Charlie (ElevenLabs)';
 (() => {
   const voiced = ['melody-really', 'melody-story'];
-  for (const d of window.SB_DRILLS) if (voiced.includes(d.id)) d.audio = `audio/drills/${d.id}.mp3`;
+  for (const d of DRILLS) if (voiced.includes(d.id)) d.audio = `audio/drills/${d.id}.mp3`;
 })();
 
 // The American accent path for the Accent tab: five levels from basic to advanced.
 // Same notation as the drills. `words` are found in native speakers' videos so you can hear each one;
 // `search` finds lessons on the same sound from Rachel's English (a native American accent coach).
-window.SB_PATH = {
+export const PATH = {
   accent: 'American',
   routine: [
     ['3 min', 'Warm up your lips and jaw.'],
@@ -116,7 +115,7 @@ window.SB_PATH = {
   ],
 };
 
-window.SB_SOUNDS = [
+export const UNITS = [
   // Level 1
   {
     id: 'art-warmup', skill: 'Warm-up', title: 'Lip and jaw warm-up',

@@ -12,7 +12,7 @@ and adds endpoints the page can't reach on its own because of CORS:
   /api/search    a channel's lessons on one topic (?channel=rachel&q=flap t), cached for a week
 
 Captions come from yt-dlp (tools/yt-dlp, or one on PATH). Only the captions are fetched, never the video.
-seed/ holds starter data (line timings, short word clips, lesson lists) so the booth works before any are fetched.
+data/ holds starter data (line timings, short word clips, a video index) so the booth works before any are fetched.
 Each video's lines are cached in transcripts/<id>.json. In the background the server also prepares
 lines for the channel's latest uploads, one video every 30 seconds so YouTube doesn't throttle you.
 Set SHADOW_BOOTH_PREFETCH=0 to turn that off.
@@ -45,7 +45,7 @@ CHANNELS = {
 }
 SEARCH_FILE = os.path.join(TRANSCRIPTS, "_search.json")
 LESSONS_FILE = os.path.join(TRANSCRIPTS, "_lessons.json")
-SEED = os.path.join(ROOT, "seed")
+DATA = os.path.join(ROOT, "data")
 LESSON_QUERIES = ["articulation", "pronunciation", "tongue twister", "vocal warm up"]
 LESSON_TOPIC = re.compile(r"articulat|pronounc|enunciat|tongue|warm.?up|accent|diction|mumbl|vowel|consonant|clear|clarity|vocal exercise", re.I)
 VIDEO_ID = re.compile(r"^[\w-]{11}$")
@@ -55,17 +55,17 @@ NS = {
 }
 
 
-def read_seed(name):
-    """Starter data that ships with the booth: line timings without caption text, short word clips, lesson lists."""
+def read_data(name, default):
+    """Starter data that ships with the booth: line timings without caption text, short word clips, a video index."""
     try:
-        with open(os.path.join(SEED, name), encoding="utf-8") as f:
+        with open(os.path.join(DATA, name), encoding="utf-8") as f:
             return json.load(f)
     except (OSError, ValueError):
-        return {}
+        return default
 
 
-SEED_TIMINGS = read_seed("timings.json")
-SEED_CLIPS = read_seed("clips.json")
+STARTER_VIDEOS = {v["id"]: v for v in read_data("videos.json", [])}
+STARTER_CLIPS = read_data("clips.json", {})
 
 
 def log(msg):
@@ -267,18 +267,18 @@ def fetch_words_later(video_id):
 
 
 def seed_lines(video_id):
-    seed = SEED_TIMINGS.get(video_id)
-    if not seed:
+    spans = read_data(f"lines/{video_id}.json", None)
+    if not spans:
         return None
     can_fetch = bool(ytdlp_path()) and time.time() - _cooldown.get(video_id, 0) >= 1800
-    return {"videoId": video_id, "title": seed["title"], "author": seed["author"], "source": seed["source"],
+    return {"videoId": video_id, "title": STARTER_VIDEOS.get(video_id, {}).get("title"), "source": "auto",
             "timingsOnly": True, "pending": can_fetch,
-            "lines": [{"start": a, "end": b, "text": ""} for a, b in seed["lines"]]}
+            "lines": [{"start": a, "end": b, "text": ""} for a, b in spans]}
 
 
 def ready_index():
-    counts = {k: len(v["lines"]) for k, v in SEED_TIMINGS.items()}
-    titles = {k: {"title": v["title"], "author": v["author"]} for k, v in SEED_TIMINGS.items()}
+    counts = {k: v["lines"] for k, v in STARTER_VIDEOS.items() if v["lines"]}
+    titles = {}
     for doc in load_docs(all_docs=True):
         counts[doc["videoId"]] = doc["lines"]
         titles[doc["videoId"]] = {"title": doc.get("title"), "author": doc.get("author")}
@@ -383,7 +383,7 @@ def read_lessons():
         with open(LESSONS_FILE, encoding="utf-8") as f:
             return json.load(f)
     except (OSError, ValueError):
-        return read_seed("lessons.json") or None
+        return None
 
 
 def refresh_lessons():
@@ -423,7 +423,7 @@ def read_searches():
         with open(SEARCH_FILE, encoding="utf-8") as f:
             return json.load(f)
     except (OSError, ValueError):
-        return read_seed("search.json")
+        return {}
 
 
 def topic_search(channel_key, query, limit=4):
@@ -450,13 +450,13 @@ def topic_search(channel_key, query, limit=4):
 
 
 def path_searches():
-    """The `search` topics of the accent path units, read from data.js so there is one list."""
+    """The `search` topics of the accent path units, read from data/content.js so there is one list."""
     try:
-        with open(os.path.join(ROOT, "data.js"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "data", "content.js"), encoding="utf-8") as f:
             text = f.read()
     except OSError:
         return []
-    start = text.find("window.SB_SOUNDS")
+    start = text.find("export const UNITS")
     seen, out = set(), []
     for q in re.findall(r"search: '([^']+)'", text[start:] if start >= 0 else ""):
         if q not in seen:
@@ -529,6 +529,9 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         url = urllib.parse.urlparse(self.path)
         query = urllib.parse.parse_qs(url.query)
+        if any(part.startswith(".") for part in urllib.parse.unquote(url.path).split("/")):
+            self.send_error(404)  # .git and other hidden files
+            return
         if url.path == "/api/feed":
             try:
                 ch = query.get("channel", ["vinh"])[0]
@@ -570,7 +573,7 @@ class Handler(SimpleHTTPRequestHandler):
             limit = int(query.get("limit", ["10"])[0])
             speaker = query.get("speaker", ["any"])[0]
             self.send_json(200, {"results": {q: find_phrase(q, limit=limit, speaker=speaker)
-                                             or SEED_CLIPS.get(speaker, {}).get(q, [])[:limit] for q in queries}})
+                                             or STARTER_CLIPS.get(speaker, {}).get(q, [])[:limit] for q in queries}})
             return
         if url.path == "/api/search":
             channel = query.get("channel", ["rachel"])[0]
