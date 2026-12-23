@@ -2,6 +2,7 @@
 import { Store, Prefs } from './store.js';
 import { S, settings, loadState, changed } from './state.js';
 import { cleanProgram } from './program.js';
+import { cleanLessons } from './course.js';
 
 const KEYS = ['speed', 'mode', 'speaker', 'theme'];
 const toData = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
@@ -11,7 +12,7 @@ function toBlob(url) {
   return new Blob([Uint8Array.from(atob(m[2]), c => c.charCodeAt(0))], { type: m[1] });
 }
 export async function exportAll(withAudio) {
-  const parts = [`{"app":"shadow-booth","version":1,"exportedAt":${Date.now()},"settings":${JSON.stringify(Object.fromEntries(KEYS.map(k => [k, settings[k]])))},"program":${JSON.stringify(settings.program || null)},"earned":${JSON.stringify(settings.earned || {})},"items":${JSON.stringify(S.items.filter(i => i.source !== 'file'))},"takes":[`];
+  const parts = [`{"app":"shadow-booth","version":1,"exportedAt":${Date.now()},"settings":${JSON.stringify(Object.fromEntries(KEYS.map(k => [k, settings[k]])))},"program":${JSON.stringify(settings.program || null)},"earned":${JSON.stringify(settings.earned || {})},"lessons":${JSON.stringify(settings.lessons || {})},"items":${JSON.stringify(S.items.filter(i => i.source !== 'file'))},"takes":[`];
   for (let i = 0; i < S.takes.length; i++) { // one take at a time, so long histories don't fill memory
     const { blob, video, ...rest } = S.takes[i]; // film is too big for a backup file
     parts.push((i ? ',' : '') + JSON.stringify({ ...rest, audio: withAudio && blob ? await toData(blob) : null }));
@@ -37,6 +38,7 @@ export async function importAll(file) {
   for (const k of KEYS) if (data.settings?.[k] != null) Prefs.set(k, settings[k] = data.settings[k]);
   const P = cleanProgram(data.program), count = p => Object.values(p?.days || {}).filter(d => d.at).length;
   if (P && (!settings.program || count(P) > count(settings.program))) Prefs.set('program', P);
+  Prefs.set('lessons', { ...cleanLessons(data.lessons), ...settings.lessons });
   await loadState();
   changed('all');
   return { takes, items, bad };

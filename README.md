@@ -1,7 +1,8 @@
 # Shadow Booth
 
-Practise speaking clearly, in a browser. A 30-day plan gives you a few short tasks a day: warm up, train your
-articulation, work on your accent, then give a short talk. Record each one, see how it came across, and unlock the next day.
+Learn to speak clearly and present well, in a browser. A 67-lesson course explains the why and the how, and a 30-day plan gives
+you a few short tasks a day: read a lesson, warm up, train your articulation, then give a short talk. Record each one, see how it
+came across, and unlock the next day.
 
 **Open it: https://sohaguix.github.io/shadow-booth/**
 
@@ -12,6 +13,9 @@ Chrome works best. There is nothing to install and no account.
 - **Today**: the day's tasks, your streak and your rank. Finish the tasks to unlock the next day.
 - **Plan**: 30 days in six weeks, from clear sounds to a three-minute talk. Each week ends with a challenge talk.
   Choose a focus (complete speaker, articulation, American accent or public speaking) and 10, 20 or 30 minutes a day.
+- **Learn**: “Become a better public speaker”, 67 lessons in 10 modules: nerves, breath and voice, articulation, pronunciation,
+  pauses and pace, melody, body language, message and stories, openings and slides, and handling the room or a video call. Each has
+  a picture or an example, a question and a recorded practice. There is a one-page checklist to print. Research claims link to their source.
 - **Skills**: three tracks. American accent (32 units), articulation (12) and public speaking (29), plus 29 talks and a quick talk
   on a random topic.
 - **Library**: 147 lessons from Rachel's English and Vinh Giang, played from YouTube. Add any other link, your own sound files or your own scripts.
@@ -56,6 +60,8 @@ Plain JavaScript modules with no build step. Serve the folder with any static se
 | To change | Edit |
 | --- | --- |
 | Articulation and speaking units, talks, the 30 days | `data/speaker.js` |
+| Course lessons and the lesson for each day | `data/course/` (the fields are explained in `index.js`) |
+| Pictures in lessons | `js/figures.js` |
 | Accent units and delivery drills | `data/content.js` |
 | Videos and line timings | `data/videos.json`, `data/lines/` |
 | How takes are scored | `js/scoring.js` |

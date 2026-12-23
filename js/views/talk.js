@@ -1,6 +1,6 @@
 // Give a talk: a prompt, a shape to follow, a timer, an optional camera, then feedback on how it came across.
 import { $, $$, esc, icon, uid, fmtAgo, toast, cancelled } from '../util.js';
-import { QUICK, talkById } from '../catalog.js';
+import { QUICK, talkById, lessonById } from '../catalog.js';
 import { S, settings, setSetting, changed, takesFor, removeTakes, restoreTakes } from '../state.js';
 import { Store, Prefs } from '../store.js';
 import { openMic, record } from '../recorder.js';
@@ -46,13 +46,13 @@ async function setCam(on) {
   $('#cam').checked = camOn;
 }
 
-export function render(el, [id = 'quick'], rerender) {
+export function render(el, [id = 'quick'], rerender, query) {
   leave();
   talk = getTalk(id);
   if (!talk) { location.replace('#/skills/speaking'); return; }
   title = talk.title;
-  const day = DAYS.find(d => d.talk === id && d.n === today()?.day.n);
-  el.innerHTML = `<header class="page-head"><div><a class="back" href="${day ? '#/home' : '#/skills/speaking'}">${icon('left')}${day ? 'Today' : 'Public speaking'}</a><h1>${esc(talk.title)}</h1><p>${day?.challenge ? 'Challenge talk. ' : ''}Aim for ${mmss(talk.secs[0])} to ${mmss(talk.secs[1])}.</p></div>
+  const from = lessonById(talk.lesson || query?.get('lesson')), day = !from && DAYS.find(d => d.talk === id && d.n === today()?.day.n);
+  el.innerHTML = `<header class="page-head"><div><a class="back" href="${from ? `#/learn/${from.id}` : day ? '#/home' : '#/skills/speaking'}">${icon('left')}${from ? (talk.lesson ? 'Lesson' : esc(from.title)) : day ? 'Today' : 'Public speaking'}</a><h1>${esc(talk.title)}</h1><p>${day?.challenge ? 'Challenge talk. ' : ''}Aim for ${mmss(talk.secs[0])} to ${mmss(talk.secs[1])}.</p></div>
       ${id === 'quick' ? `<button class="btn" id="shuffle">${icon('shuffle')}Another topic</button>` : ''}</header>
     <div class="studio-grid"><div class="col">
       <p class="prompt">${esc(talk.prompt)}</p>
@@ -60,6 +60,7 @@ export function render(el, [id = 'quick'], rerender) {
       <p class="muted">${esc(talk.tip)}</p>
       <div class="field"><label for="notes">Your key words</label><textarea id="notes" rows="4" placeholder="A few words for each step. Speak from these. Don’t read a script.">${esc(Prefs.get('notes:' + id, ''))}</textarea></div>
     </div><div class="col">
+      ${talk.film ? `<div class="notice">${icon('camera')}<div><p>This one is about how you look, so turn on <b>Film yourself</b> below. The film stays in this browser.</p></div></div>` : ''}
       <video id="mirror" class="mirror" muted playsinline hidden aria-label="Camera preview"></video>
       <div class="notice" id="talk-ask" hidden></div>
       <section class="deck" aria-label="Recorder">
@@ -192,6 +193,7 @@ async function keep(t, prompt, blob, video, heard) {
 // ---------------------------------------------------------------- feedback
 const CHECKS = [['hook', 'I opened with a hook, not a greeting'], ['point', 'I had one clear point'], ['example', 'I gave a real example'], ['close', 'I finished on a strong line'], ['eyes', 'I kept my eyes up and my hands free']];
 const RATES = [[1, 'Not yet'], [2, 'Close'], [3, 'Yes']];
+const checks = () => (talk.checks ? talk.checks.map((c, i) => ['c' + i, c]) : CHECKS);
 function advice(k) {
   const P = Object.fromEntries(takeParts(k).map(p => [p.k, p])), out = [], list = findFillers(k.heard);
   if (P.length.score < 100) out.push(k.talk.dur < k.talk.secs[0] ? 'You finished early. Add one example, and what it felt like.' : 'You ran over. Cut the weakest point, not the pauses.');
@@ -221,8 +223,8 @@ function review() {
     <div class="parts">${takeParts(k).map(p => `<div class="part"><b>${p.label}</b><span class="num">${esc(p.value)}</span><span class="bar ${p.score >= 75 ? 'good' : ''}"><i style="width:${Math.round(p.score)}%"></i></span><span class="small">${esc(p.hint)}</span></div>`).join('')}</div>
     ${w.length > 30 ? `<dl class="ends"><div><dt>You opened with</dt><dd>“${esc(w.slice(0, 14).join(' '))}…”</dd></div><div><dt>You closed with</dt><dd>“…${esc(w.slice(-14).join(' '))}”</dd></div></dl>` : ''}
     ${k.heard ? `<details><summary>What was heard</summary><p class="transcript">${marked(k.heard)}</p></details>` : ''}
-    <details ${k.note || Object.values(k.ratings || {}).some(Boolean) ? 'open' : ''}><summary>Check it like a coach</summary>
-      ${CHECKS.map(([c, q2]) => `<div class="check"><span>${q2}</span><span class="seg" role="group" aria-label="${q2}">${RATES.map(([v, l]) => `<button type="button" data-rate="${c}" data-v="${v}" aria-pressed="${k.ratings?.[c] === v}">${l}</button>`).join('')}</span></div>`).join('')}
+    <details ${talk.checks || k.note || Object.values(k.ratings || {}).some(Boolean) ? 'open' : ''}><summary>Check it like a coach</summary>
+      ${checks().map(([c, q2]) => `<div class="check"><span>${q2}</span><span class="seg" role="group" aria-label="${q2}">${RATES.map(([v, l]) => `<button type="button" data-rate="${c}" data-v="${v}" aria-pressed="${k.ratings?.[c] === v}">${l}</button>`).join('')}</span></div>`).join('')}
       <div class="field"><label for="t-note">One thing to change next time</label><textarea id="t-note" rows="2">${esc(k.note)}</textarea></div></details>`;
 }
 async function onReview(e) {

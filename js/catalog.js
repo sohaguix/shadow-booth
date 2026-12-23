@@ -1,6 +1,7 @@
 // Content provider. The hosted site reads the files in data/. When serve.py is running, the same calls also use its
 // API, which adds caption words, new uploads and search across every prepared video.
 import { DRILLS, UNITS as ACCENT, PATH, DRILL_VOICE } from '../data/content.js';
+import { COURSE, DAY_LESSONS } from '../data/course/index.js';
 import { WARMUPS, ARTICULATION, ARTICULATION_LEVELS, SPEAKING, SPEAKING_LEVELS, TALKS, PROGRAM, QUICK } from '../data/speaker.js';
 
 const LOCAL = ['127.0.0.1', 'localhost'].includes(location.hostname);
@@ -84,4 +85,13 @@ export const placeOf = id => places.get(id) || null; // which track and level a 
 export const unitById = id => (places.has(id) ? byId.get(id) : undefined);
 export const drillById = id => byId.get(id);
 export const UNITS = TRACKS.flatMap(t => t.order.map(id => byId.get(id)));
-export const talkById = id => TALKS.find(t => t.id === id);
+export const MODULES = COURSE.modules.map((m, i) => ({ ...m, n: i + 1 }));
+export const LESSONS = MODULES.flatMap(m => m.lessons.map((l, i) => Object.assign(l, { module: m, n: i + 1 })));
+LESSONS.forEach((l, i) => { l.prev = LESSONS[i - 1]; l.next = LESSONS[i + 1]; });
+const lessonIds = new Map(LESSONS.map(l => [l.id, l]));
+export const lessonById = id => lessonIds.get(id);
+export const lessonForUnit = id => LESSONS.find(l => l.do.drill === id);
+export { COURSE, DAY_LESSONS };
+// Exercises written for one lesson open on the talk screen, as "l-" and the lesson's id.
+const lessonTalks = new Map(LESSONS.filter(l => l.do.say).map(l => ['l-' + l.id, { ...l.do.say, id: 'l-' + l.id, title: l.title, lesson: l.id }]));
+export const talkById = id => lessonTalks.get(id) || TALKS.find(t => t.id === id);

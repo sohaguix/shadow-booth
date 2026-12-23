@@ -6,11 +6,12 @@ import { Player, onTitle, showYouTube, showFile, showDrillAudio, hidePlayer, dri
 import { openMic, record } from './recorder.js';
 import { startSpeech, speechSupported, compareWords, canCheck, SPEECH_ERRORS } from './speech.js';
 import { scoreParts, totalScore, takeScore, takeParts, grade, GRADE_WORD, SOLID_TAKES, SOLID_SCORE } from './scoring.js';
-import { catalog, getVideo, getLines, findClips, hasClip, lessonsFor, unitById, placeOf, talkById, DRILL_VOICE, SPEAKER, SHORT } from './catalog.js';
+import { catalog, getVideo, getLines, findClips, hasClip, lessonsFor, unitById, placeOf, talkById, lessonById, lessonForUnit, DRILL_VOICE, SPEAKER, SHORT } from './catalog.js';
 import { S, settings, setSetting, changed, findDrill, clipsOf, takesFor, unitStatus, removeTakes, restoreTakes, removeItem, putItem } from './state.js';
 import { Store } from './store.js';
 import { openDrillEditor } from './drill-editor.js';
 
+let lessonHere = false; // opened from a lesson, so the way back is already on screen
 let st = null; // what the screen is showing: { target, lines, lineState, wordAt, clip }
 let playing = false, rec = null, speech = null, round = 'idle', early = false, loop = false, zoom = true, drag = null, wave = null;
 
@@ -54,8 +55,10 @@ export async function openStudio(kind, id, opts = {}) {
     t = { type: 'file', fileId: id, clipId: null, start: 0, end: 8, text: '' };
   }
   if (!t) return false;
+  lessonHere = !!lessonById(opts.lesson);
   if (t.type !== 'drill') back = t.type === 'yt' ? ['#/library/videos', 'Videos'] : ['#/library/files', 'Your files'];
   if (opts.from && findDrill(opts.from)) back = [`#/practice/drill/${encodeURIComponent(opts.from)}`, findDrill(opts.from).title];
+  if (lessonById(opts.lesson)) back = [`#/learn/${opts.lesson}`, lessonById(opts.lesson).title];
   S.target = t;
   st = { lines: [], lineState: null, wordAt: {}, editing: false };
   wave = null;
@@ -93,7 +96,8 @@ function renderHead() {
     const s = unitStatus(unit.id), { track, level: L } = placeOf(unit.id), order = track.order, i = order.indexOf(unit.id);
     meta = `Level ${L.n}, unit ${L.units.indexOf(unit.id) + 1} of ${L.units.length}. ${s.state === 'solid' ? 'Solid.' : `${s.good} of ${SOLID_TAKES} takes at ${SOLID_SCORE} or more.`}`;
     const go = (id, name, ic) => (id ? `<a class="btn icon" href="#/practice/drill/${id}" aria-label="${name}: ${esc(unitById(id).title)}">${icon(ic)}</a>` : '');
-    acts = go(order[i - 1], 'Previous unit', 'left') + go(order[i + 1], 'Next unit', 'right');
+    const lesson = !lessonHere && lessonForUnit(unit.id);
+    acts = (lesson ? `<a class="btn" href="#/learn/${lesson.id}">${icon('learn')}Lesson</a>` : '') + go(order[i - 1], 'Previous unit', 'left') + go(order[i + 1], 'Next unit', 'right');
   } else if (t.type === 'drill') {
     meta = t.drill.word ? '' : `${plural(countWords(t.drill.lines.join(' ')), 'word')}${t.drill.audio ? `. Model voice: ${DRILL_VOICE}` : ''}`;
     if (t.drill.kind === 'drill') acts = `<button class="btn" data-act="edit-drill">${icon('edit')}Edit</button><button class="btn" data-act="del-drill">${icon('trash')}Delete</button>`;

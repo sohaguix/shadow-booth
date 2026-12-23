@@ -38,6 +38,7 @@ export const fmtLength = s => (!s ? '' : s < 90 ? `${s} s` : `${Math.round(s / 6
 const ICONS = {
   plan: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8.5 15l2.3 2.3 4.7-4.3"/>',
   lock: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>', flag: '<path d="M6 20.5v-16M6 5h11.5l-2.5 4 2.5 4H6"/>', star: '<path d="m12 4.5 2.3 4.9 5.2.700-3.8 3.7.900 5.3-4.6-2.6-4.6 2.6.900-5.3L4.5 10.1l5.2-.700z"/>', camera: '<rect x="3.5" y="7" width="12" height="10.5" rx="2"/><path d="m15.5 11 5-2.5v7.5l-5-2.5"/>', shuffle: '<path d="M4 7h3.5l8 10H20M4 17h3.5l2.3-2.9M13.3 9.7 15.5 7H20M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"/>',
+  learn: '<path d="M12 7.500C10 6 7 5.500 4 5.700v12.300c3-.2 6 .3 8 1.800 2-1.500 5-2 8-1.800V5.700C17 5.500 14 6 12 7.500zM12 7.500v12.300"/>', print: '<path d="M7 9V4.500h10V9M7 16.500H4.500V9.500h15v7H17M7 14h10v5.500H7z"/>', sound: '<path d="M5 10v4h3l4.500 3.500v-11L8 10zM16 9.500a4 4 0 0 1 0 5M18.500 7a7.500 7.500 0 0 1 0 10"/>',
   home: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
   path: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5" transform="translate(0 1)"/>',
   library: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="m10.5 9.5 4.5 2.5-4.5 2.5z"/>',

@@ -3,11 +3,12 @@
 import { $, esc, icon, dayStart, plural, toast } from './util.js';
 import { Prefs } from './store.js';
 import { S, settings, onChange, pathProgress, unitStatus, streak, takesOn, takesFor } from './state.js';
-import { TRACKS, WARM, PROGRAM, unitById, placeOf, talkById } from './catalog.js';
+import { TRACKS, WARM, PROGRAM, LESSONS, DAY_LESSONS, unitById, placeOf, talkById, lessonById } from './catalog.js';
+import { lessonRead, lessonDone } from './course.js';
 import { takeScore, SOLID_SCORE } from './scoring.js';
 import { linkFor } from './studio.js';
 
-export const DAYS = PROGRAM.flatMap((w, i) => w.days.map((d, j) => ({ ...d, n: i * 5 + j + 1, week: i + 1, weekName: w.name })));
+export const DAYS = PROGRAM.flatMap((w, i) => w.days.map((d, j) => ({ ...d, n: i * 5 + j + 1, week: i + 1, weekName: w.name, lesson: DAY_LESSONS[i * 5 + j] })));
 export const FOCUS = { all: ['Complete speaker', 'A bit of everything, balanced across the week'], articulation: ['Clear articulation', 'Stop mumbling and finish every word'], accent: ['American accent', 'Sounds, rhythm and intonation'], speaking: ['Public speaking', 'Structure, delivery and confidence'] };
 export const MINUTES = [10, 20, 30];
 
@@ -42,13 +43,15 @@ export function tasksFor(n) {
   const ORDER = { articulation: ['art', 'speak', 'accent'], accent: ['accent', 'art', 'speak'], speaking: ['speak', 'art', 'accent'] }, all = ['art', 'speak', 'accent'];
   const order = ORDER[P.focus] || all.map((_, i) => all[(i + n - 1) % 3]);
   const picked = order.slice(0, P.minutes / 10);
+  const lesson = lessonById(day.lesson);
   const list = [
+    ...(P.minutes > 10 ? [{ key: 'learn', label: 'Learn', title: lesson.title, min: 3, href: `#/learn/${lesson.id}`, match: () => false, read: lessonRead(lesson.id) || dayDone(n) }] : []),
     { ...drill('warm', 'Warm up', warm, 3), match: t => WARM.some(w => t.targetId === 'drill:' + w.id) },
     ...all.filter(k => picked.includes(k)).map(k => middle[k]),
     ...(P.minutes === 30 ? [{ key: 'line', label: 'Shadow', title: 'Shadow one line from a video', min: 5, href: '#/library/videos', match: t => t.targetId.startsWith('c:') }] : []),
     { key: 'talk', label: day.challenge ? 'Challenge talk' : 'Talk', title: talk.title, min: Math.ceil(talk.secs[1] / 30) + 1, href: `#/talk/${talk.id}`, match: t => t.targetId === 'talk:' + talk.id && t.talk?.dur >= talk.secs[0] * 0.8, talk },
   ];
-  return list.map(t => { const r = rec[t.key]; return { ...t, done: !!r, href: (r && linkFor(r.target)) || t.href, title: r && t.key === 'accent' ? unitById(r.target.slice(6))?.title || t.title : t.title }; });
+  return list.map(t => { const r = rec[t.key]; return { ...t, done: t.key === 'learn' ? t.read : !!r, href: (r && linkFor(r.target)) || t.href, title: r && t.key === 'accent' ? unitById(r.target.slice(6))?.title || t.title : t.title }; });
 }
 // Finishing a day unlocks the next one straight away. It only becomes "today" tomorrow, or when you choose to go on.
 export function today() {
@@ -65,8 +68,9 @@ export const doneCount = () => DAYS.filter(d => dayDone(d.n)).length;
 // ---------------------------------------------------------------- points, ranks, milestones
 export const RANKS = [[0, 'Starter'], [300, 'Clear'], [900, 'Steady'], [2000, 'Confident'], [3500, 'Compelling'], [5500, 'Keynote']];
 const solidUnits = () => TRACKS.flatMap(t => t.order).filter(id => unitStatus(id).state === 'solid').length;
+const lessonsDone = () => LESSONS.filter(l => lessonDone(l)).length;
 export function points() {
-  return S.takes.reduce((s, t) => s + (t.talk ? 20 : 10) + (takeScore(t) >= SOLID_SCORE ? 5 : 0), 0) + doneCount() * 50 + solidUnits() * 30;
+  return S.takes.reduce((s, t) => s + (t.talk ? 20 : 10) + (takeScore(t) >= SOLID_SCORE ? 5 : 0), 0) + doneCount() * 50 + solidUnits() * 30 + lessonsDone() * 15;
 }
 export function rank(p = points()) {
   const i = RANKS.findLastIndex(r => p >= r[0]), next = RANKS[i + 1];
@@ -80,6 +84,7 @@ export function milestones() {
     ['day', 'Day one', 'Finish the first day of the plan', days, 1], ['week', 'First week', 'Finish 5 days of the plan', days, 5],
     ['target', 'Ten on target', `Score ${SOLID_SCORE} or more ten times`, S.takes.filter(t => takeScore(t) >= SOLID_SCORE).length, 10], ['clean', 'Clean minute', 'Talk for 45 seconds with no fillers counted', clean ? 1 : 0, 1],
     ['streak7', 'Seven days', 'Practise seven days running', run, 7], ['solid', 'Ten solid units', 'Make ten units solid', solidUnits(), 10],
+    ['lessons', 'Good student', 'Finish ten lessons', lessonsDone(), 10], ['course', 'Whole course', `Finish all ${LESSONS.length} lessons`, lessonsDone(), LESSONS.length],
     ['half', 'Halfway', 'Finish 15 days of the plan', days, 15], ['talks', 'Ten talks', 'Give ten talks', talks.length, 10],
     ['long', 'Three-minute speaker', 'Give a talk of two and a half minutes or more', talks.some(t => t.talk.dur >= 150) ? 1 : 0, 1], ['full', 'Thirty days', 'Finish the whole plan', days, 30],
   ].map(([id, title, how, value, target]) => ({ id, title, how, value: Math.min(value, target), target, got: value >= target || !!settings.earned?.[id] }));
@@ -102,11 +107,26 @@ function onTake(take) {
     if (hit) {
       const rec = P.days[now.day.n] ||= { t: {}, at: null };
       rec.t[hit.key] = { target: take.targetId, at: take.createdAt };
-      finished = tasksFor(now.day.n).every(t => t.done);
-      if (finished) { rec.at = Date.now(); P.ahead = null; }
+      finished = closeDay(now.day.n);
       save();
     } else if (take.talk && now.tasks.some(t => t.key === 'talk' && !t.done && take.targetId === 'talk:' + t.talk.id)) toast(`Good start. Talk for at least ${Math.ceil(take.talk.secs[0] * 0.8)} seconds to finish the task.`);
   }
+  announce(now, hit, finished);
+}
+// A day closes when its last task is done, whether that was a take or a lesson.
+function closeDay(n) {
+  const P = settings.program;
+  if (!tasksFor(n).every(t => t.done)) return false;
+  (P.days[n] ||= { t: {}, at: null }).at = Date.now();
+  P.ahead = null;
+  return true;
+}
+function onLesson(lesson) {
+  const now = today(), hit = now && !now.closed && !now.finished ? now.tasks.find(t => t.key === 'learn' && now.day.lesson === lesson.id) : null, finished = !!hit && closeDay(now.day.n);
+  if (finished) save();
+  announce(now, hit, finished);
+}
+function announce(now, hit, finished) {
   const fresh = newlyEarned();
   if (finished) setTimeout(() => celebrate(now.day, fresh), 1400);
   else if (hit) { const list = tasksFor(now.day.n), next = list.find(t => !t.done); toast(`${hit.label} done. ${list.filter(t => t.done).length} of ${list.length} today.`, next && { label: `Next: ${next.label.toLowerCase()}`, run: () => { location.hash = next.href; } }); }
@@ -134,7 +154,7 @@ export function initProgram() {
   settings.earned = { ...Prefs.get('earned', {}) };
   settings.bestStreak = +Prefs.get('bestStreak', 0) || 0;
   newlyEarned(); // practice from before milestones existed counts, without a pop-up for each
-  onChange((what, data) => { if (what === 'take') onTake(data); if (what === 'all') { load(); newlyEarned(); } });
+  onChange((what, data) => { if (what === 'take') onTake(data); if (what === 'lesson') onLesson(data); if (what === 'all') { load(); newlyEarned(); } });
 }
 // "Then and now": the first and latest recording of the same introduction.
 export const thenAndNow = () => { const l = takesFor('talk:intro').filter(t => t.blob); return l.length > 1 ? [l[0], l.at(-1)] : null; };
