@@ -1,39 +1,21 @@
 // The pictures in lessons, drawn from data. figure([type, ...data, caption]) returns HTML.
 // A lesson names the pose, the bars or the steps, so new lessons need no new drawing.
+import { portrait } from './presenter.js';
 import { esc, icon } from './util.js';
 
 const svg = (w, h, body, cls = '') => `<svg viewBox="0 0 ${w} ${h}" class="${cls}" aria-hidden="true">${body}</svg>`;
 const verdict = (ok, text) => `<span class="verdict ${ok ? 'ok' : 'no'}">${icon(ok ? 'check' : 'x')}<span class="sr">${ok ? 'Do: ' : 'Avoid: '}</span>${esc(text)}</span>`;
 
 // ---------------------------------------------------------------- people
-// Arms are [elbow x, elbow y, hand x, hand y], as seen by the audience. palm draws an open hand.
-const DOWN = [47, 92, 50, 124], REST = [46, 94, 68, 106];
-const mirror = a => [150 - a[0], a[1], 150 - a[2], a[3]];
-const arrow = (x1, y1, x2, y2) => { const a = Math.atan2(y2 - y1, x2 - x1), p = d => `${x2 - 7 * Math.cos(a + d)} ${y2 - 7 * Math.sin(a + d)}`; return `<path class="f-arrow" d="M${x1} ${y1}L${x2} ${y2}M${p(0.6)}L${x2} ${y2}L${p(-0.6)}"/>`; };
-const POSES = {
-  stand: {}, slouch: { feet: [82, 68], hip: 7, lean: -4, drop: 5 },
-  crossed: { l: [44, 94, 92, 90], r: [106, 94, 58, 84] }, pockets: { l: [40, 94, 59, 124], r: [110, 94, 91, 124], hands: 0 },
-  home: { l: [46, 94, 71, 104], r: [104, 94, 79, 104] },
-  count: { l: REST, r: [112, 86, 116, 56], add: '<path class="f-finger" d="M112 52l-4-13M116 51v-15M120 52l4-13"/>' },
-  size: { l: [36, 88, 20, 72], r: [114, 88, 130, 72], palm: 1, add: arrow(22, 56, 6, 56) + arrow(128, 56, 144, 56) },
-  compare: { l: [38, 92, 22, 84], r: [112, 92, 128, 84], palm: 1, add: '<circle class="f-dot" cx="20" cy="66" r="7"/><rect class="f-dot" x="123" y="59" width="14" height="14" rx="2"/>' },
-  grow: { l: REST, r: [112, 80, 126, 50], palm: 1, add: arrow(140, 108, 140, 46) },
-  pointing: { l: DOWN, r: [110, 86, 130, 74], add: '<path class="f-finger" d="M132 73l12-5"/>' },
-  palm: { l: DOWN, r: [108, 94, 132, 90], palm: 1 }, welcome: { l: [40, 94, 18, 90], r: [110, 94, 132, 90], palm: 1 },
-  face: { l: DOWN, r: [114, 82, 88, 42] }, neck: { l: DOWN, r: [116, 74, 90, 53] },
-  high: { drop: -7, add: arrow(38, 74, 38, 46) + arrow(112, 74, 112, 46) },
-  low: { l: [44, 88, 72, 78], r: [106, 98, 78, 112], add: arrow(42, 114, 22, 114) + arrow(108, 114, 128, 114) },
+const arrow = (x1, y1, x2, y2) => { const a = Math.atan2(y2 - y1, x2 - x1), p = d => `${x2 - 15 * Math.cos(a + d)} ${y2 - 15 * Math.sin(a + d)}`; return `<path class="f-arrow" d="M${x1} ${y1}L${x2} ${y2}M${p(0.6)}L${x2} ${y2}L${p(-0.6)}"/>`; };
+// The same drawn speaker as in the demos. Grey clothes mean "not like this".
+const AS = { count: 'three', size: 'big', grow: 'up', palm: 'offer', welcome: 'open', high: 'tense', low: 'breathe' };
+const ADD = {
+  pockets: '<path class="f-pocket" d="M152 296L176 336V360H140V312zM248 296L224 336V360H260V312z"/><path class="f-seam" d="M152 296L176 336M248 296L224 336"/>',
+  compare: '<circle class="f-dot" cx="62" cy="212" r="14"/><rect class="f-dot" x="324" y="198" width="28" height="28" rx="4"/>', grow: arrow(384, 250, 384, 120), size: arrow(24, 178, -4, 178) + arrow(376, 178, 404, 178),
+  high: arrow(92, 196, 92, 140) + arrow(308, 196, 308, 140), low: arrow(116, 330, 74, 330) + arrow(284, 330, 326, 330),
 };
-function person(name, ok, box = '0 0 150 232') {
-  const p = POSES[name], hip = p.hip || 0, lean = p.lean || 0, y = p.drop || 0, l = p.l || DOWN, r = p.r || mirror(DOWN), feet = p.feet || [62, 88], sL = 56 + lean, sR = 94 + lean;
-  const arm = (s, a) => `<path class="f-edge" d="M${s} ${64 + y}L${a[0]} ${a[1]}L${a[2]} ${a[3]}"/><path class="f-top" d="M${s} ${64 + y}L${a[0]} ${a[1]}L${a[2]} ${a[3]}"/>`;
-  const hand = (a, side) => (p.hands === 0 ? '' : p.palm ? `<ellipse class="f-skin" cx="${a[2]}" cy="${a[3]}" rx="8" ry="5" transform="rotate(${side * 28} ${a[2]} ${a[3]})"/>` : `<circle class="f-skin" cx="${a[2]}" cy="${a[3]}" r="6.5"/>`);
-  return `<svg viewBox="${box}" class="person ${ok ? 'ok' : 'no'}" aria-hidden="true">
-    <path class="f-leg" d="M${66 + hip} 126L${feet[0]} 214M${84 + hip} 126L${feet[1]} 214"/><path class="f-shoe" d="M${feet[0] + 2} 220h-11M${feet[1] - 2} 220h11"/>
-    <path class="f-skin-line" d="M${75 + lean} ${36 + y}V${58 + y}"/><path class="f-body" d="M${sL - 4} ${68 + y}q0-12 12-12h${22}q12 0 12 12L${92 + hip} 132H${58 + hip}z"/>
-    <circle class="f-skin" cx="${75 + lean * 1.6}" cy="${29 + y}" r="15"/><path class="f-hair" d="M${59.5 + lean * 1.6} ${29 + y}a15.500 15.500 0 0 1 31 0q-5-8-15-8t-16 8z"/>
-    ${arm(sL, l)}${arm(sR, r)}${hand(l, 1)}${hand(r, -1)}${p.add || ''}</svg>`;
-}
+const person = (name, ok) => { const tall = /^(stand|slouch)$/.test(name); return portrait(AS[name] || name, { box: tall ? '20 40 360 730' : '-14 40 428 312', cls: `${ok ? 'ok' : 'no'} ${tall ? 'tall' : ''}`, extra: ADD[name] || '' }); };
 
 // ---------------------------------------------------------------- mouths, seen from the front
 const MOUTHS = {
@@ -56,7 +38,7 @@ function curve(v) {
 const TYPES = {
   chain: steps => `<ol class="f-chain n${steps.length}">${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`,
   people: list => `<div class="f-people n${list.length}">${list.map(([label, pose, ok]) => `<div>${person(pose, ok)}${verdict(ok, label)}</div>`).join('')}</div>`,
-  breath: () => `<div class="f-people">${[['Shoulders lift: a small, tight breath', 'high', 0], ['Belly and ribs widen: a full breath', 'low', 1]].map(([label, pose, ok]) => `<div>${person(pose, ok, '0 0 150 150')}${verdict(ok, label)}</div>`).join('')}</div>`,
+  breath: () => `<div class="f-people">${[['Shoulders lift: a small, tight breath', 'high', 0], ['Belly and ribs widen: a full breath', 'low', 1]].map(([label, pose, ok]) => `<div>${person(pose, ok)}${verdict(ok, label)}</div>`).join('')}</div>`,
   mouths: list => `<div class="f-people n${list.length}">${list.map(([label, m, ok]) => `<div>${mouth(m)}${verdict(ok, label)}</div>`).join('')}</div>`,
   levels: list => rows(list, (v, ok) => `<div class="f-bars ${ok ? 'ok' : 'no'}" aria-hidden="true">${v.map(n => `<i style="height:${n * 10}%"></i>`).join('')}</div>`),
   tune: list => rows(list, (v, ok) => svg(400, 66, `<path class="f-tune ${ok ? 'ok' : 'no'}" d="${curve(v)}"/>`)),

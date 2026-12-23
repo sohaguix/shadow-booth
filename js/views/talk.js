@@ -1,19 +1,23 @@
-// Give a talk: a prompt, a shape to follow, a timer, an optional camera, then feedback on how it came across.
+// Give a talk in three steps: watch the demo, practise it (with a camera or a film you already have), then see your gaps.
 import { $, $$, esc, icon, uid, fmtAgo, toast, cancelled } from '../util.js';
 import { QUICK, talkById, lessonById } from '../catalog.js';
 import { S, settings, setSetting, changed, takesFor, removeTakes, restoreTakes } from '../state.js';
 import { Store, Prefs } from '../store.js';
 import { openMic, record } from '../recorder.js';
 import { startSpeech, SPEECH_ERRORS } from '../speech.js';
-import { analyzeSamples, samplesOf } from '../analysis.js';
+import { analyzeSamples, samplesOf, HOP_S } from '../analysis.js';
 import { findFillers, countWords } from '../script.js';
-import { takeParts, takeScore, totalScore, grade, GRADE_WORD, mmss } from '../scoring.js';
-import { newToken, stopAll, playBlob } from '../player.js';
+import { takeScore, grade, mmss } from '../scoring.js';
+import { stopAll } from '../player.js';
+import { follow, studyFilm } from '../body.js';
+import { SKILLS, coach, coachScore, gapsOf, voiceReadings, bodyReadings } from '../coach.js';
+import { hasDemo, mountDemo, stopDemo, pauseDemo, demoStats } from '../demo.js';
+import { showFeedback } from '../feedback.js';
 import { checkOn, renderAsk, slim } from '../studio.js';
 import { DAYS, today } from '../program.js';
 
 export let title = 'Talk';
-let talk = null, phase = 'idle', rec = null, speech = null, cam = null, camOn = false, shown = null, topic = Math.floor(Math.random() * 1e6), prep = 0, videoUrl = null;
+let talk = null, phase = 'idle', rec = null, speech = null, cam = null, camOn = false, shown = null, topic = Math.floor(Math.random() * 1e6), prep = 0, mediaUrl = null, step = 'watch', tracker = null, zero = 0, study = null;
 const key = () => 'talk:' + talk.id;
 function getTalk(id) {
   if (id !== 'quick') return talkById(id);
@@ -23,14 +27,17 @@ export function leave() {
   phase = 'idle';
   clearInterval(prep);
   speech?.cancel();
+  study?.abort();
   if (rec) { rec.discard = true; rec.stop(); }
-  rec = speech = null;
+  rec = speech = study = null;
   S.busy = false;
   stopAll();
+  stopDemo();
   stopCam();
-  if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = null; }
+  dropUrl();
 }
-function stopCam() { cam?.getTracks().forEach(t => t.stop()); cam = null; }
+const dropUrl = () => { if (mediaUrl) { URL.revokeObjectURL(mediaUrl); mediaUrl = null; } };
+function stopCam() { tracker?.stop(); tracker = null; cam?.getTracks().forEach(t => t.stop()); cam = null; }
 async function setCam(on) {
   camOn = on;
   stopCam();
@@ -42,52 +49,76 @@ async function setCam(on) {
   const m = $('#mirror');
   m.hidden = !cam;
   m.srcObject = cam;
-  if (cam) m.play().catch(() => {});
   $('#cam').checked = camOn;
+  $('#frame').hidden = !cam;
+  if (!cam) return;
+  m.play().catch(() => {});
+  frameNote(undefined);
+  tracker = follow(m, () => zero, s => { if (phase === 'idle' || s === null) frameNote(s); });
+
 }
 
+// Before you start: can the camera see what it needs?
+function frameNote(s) {
+  const el = $('#frame');
+  if (!el) return;
+  if (s === null) { el.innerHTML = '<p>Body language can’t be checked in this browser. Your film is still recorded.</p>'; return; }
+  if (!s) { el.innerHTML = '<p>Getting the body coach ready. The first time downloads about 14 MB.</p>'; return; }
+  const face = !!s.fh, sh = s.ls?.[2] > 0.5 && s.rs?.[2] > 0.5, hands = s.lw?.[2] > 0.35 || s.rw?.[2] > 0.35;
+  const tip = !face ? 'Face the camera, with light in front of you.' : s.fh > 0.42 ? 'Move back a little.' : !sh ? 'Move back until your shoulders show.' : !hands ? 'Move back, or lift your hands to your waist, so they show.' : 'Good. We can see everything we need.';
+  const html = `<ul>${[['Face', face], ['Shoulders', sh], ['Hands', hands]].map(([n, ok]) => `<li class="${ok ? 'ok' : ''}">${icon(ok ? 'check' : 'x')}${n}</li>`).join('')}</ul><p>${tip}</p>`;
+  if (el.dataset.now !== html) { el.dataset.now = html; el.innerHTML = html; }
+}
+const STEPS = [['watch', 'Watch the demo'], ['practise', 'Practise it'], ['gaps', 'See your gaps']];
 export function render(el, [id = 'quick'], rerender, query) {
   leave();
   talk = getTalk(id);
   if (!talk) { location.replace('#/skills/speaking'); return; }
   title = talk.title;
-  const from = lessonById(talk.lesson || query?.get('lesson')), day = !from && DAYS.find(d => d.talk === id && d.n === today()?.day.n);
-  el.innerHTML = `<header class="page-head"><div><a class="back" href="${from ? `#/learn/${from.id}` : day ? '#/home' : '#/skills/speaking'}">${icon('left')}${from ? (talk.lesson ? 'Lesson' : esc(from.title)) : day ? 'Today' : 'Public speaking'}</a><h1>${esc(talk.title)}</h1><p>${day?.challenge ? 'Challenge talk. ' : ''}Aim for ${mmss(talk.secs[0])} to ${mmss(talk.secs[1])}.</p></div>
+  const from = lessonById(talk.lesson || query?.get('lesson')), day = !from && DAYS.find(d => d.talk === id && d.n === today()?.day.n), demo = hasDemo(id);
+  shown = takesFor(key()).at(-1) || null;
+  el.innerHTML = `<header class="page-head"><div><a class="back" href="${from ? `#/learn/${from.id}` : day ? '#/home' : '#/skills/speaking'}">${icon('left')}${from ? (talk.lesson ? 'Lesson' : esc(from.title)) : day ? 'Today' : 'Public speaking'}</a><h1>${esc(talk.title)}</h1><p>${day?.challenge ? 'Challenge talk. ' : ''}${esc(talk.prompt)}</p></div>
       ${id === 'quick' ? `<button class="btn" id="shuffle">${icon('shuffle')}Another topic</button>` : ''}</header>
-    <div class="studio-grid"><div class="col">
-      <p class="prompt">${esc(talk.prompt)}</p>
+    <nav class="stepper" aria-label="Steps">${STEPS.filter(s => demo || s[0] !== 'watch').map(([k, n], i) => `<button type="button" data-step="${k}"><span>${i + 1}</span>${n}</button>`).join('')}</nav>
+    ${demo ? `<section id="s-watch" aria-label="Watch the demo"><div class="demo" id="demo"></div><div class="next-bar"><p>${talk.secs[0] >= 60 ? 'This is a short version. ' : ''}Watch once for the words and once for the hands. Then give your own version, in your own words.</p><button class="btn primary big" data-step="practise">${icon('mic')}Now you try</button></div></section>` : ''}
+    <section id="s-practise" aria-label="Practise it"><div class="studio-grid"><div class="col">
+      <div class="notice focus" id="focus" hidden></div>
       <section class="block" aria-labelledby="shape-h"><h2 id="shape-h">A shape to follow</h2><ol class="shape">${talk.frame.map(f => `<li>${esc(f)}</li>`).join('')}</ol></section>
       <p class="muted">${esc(talk.tip)}</p>
       <div class="field"><label for="notes">Your key words</label><textarea id="notes" rows="4" placeholder="A few words for each step. Speak from these. Don’t read a script.">${esc(Prefs.get('notes:' + id, ''))}</textarea></div>
     </div><div class="col">
-      ${talk.film ? `<div class="notice">${icon('camera')}<div><p>This one is about how you look, so turn on <b>Film yourself</b> below. The film stays in this browser.</p></div></div>` : ''}
+      ${talk.film ? `<div class="notice">${icon('camera')}<div><p>This one is about how you look, so turn on <b>Film yourself</b>.</p></div></div>` : ''}
       <video id="mirror" class="mirror" muted playsinline hidden aria-label="Camera preview"></video>
+      <div class="frame" id="frame" role="status" hidden></div>
       <div class="notice" id="talk-ask" hidden></div>
       <section class="deck" aria-label="Recorder">
         <div class="deck-top"><button class="rec" id="t-rec" type="button"></button><div><p class="deck-status" id="t-status" role="status"></p><p class="deck-sub" id="t-sub"></p></div><span class="clock num" id="t-clock" aria-hidden="true">0:00</span></div>
         <div class="count aim" aria-hidden="true"><i id="t-bar"></i><b id="t-min"></b></div>
-        <div class="deck-foot"><label class="camrow"><input class="switch" type="checkbox" role="switch" id="cam">Film yourself</label><span>Recordings stay in this browser</span></div>
+        <div class="deck-foot"><label class="camrow"><input class="switch" type="checkbox" role="switch" id="cam">Film yourself, to check body language</label><span>Aim for ${mmss(talk.secs[0])} to ${mmss(talk.secs[1])}</span></div>
       </section>
-      <section class="panel result" id="t-review" aria-labelledby="t-rh" hidden></section>
-      <section class="block" id="t-takes" aria-labelledby="t-th"><h2 id="t-th">Your takes</h2><ul class="rows" id="t-list"></ul></section>
-    </div></div>`;
+      <div class="upload"><label class="btn file-btn" for="t-file">${icon('upload')}Use a film you already have</label><input class="sr" type="file" id="t-file" accept="video/*,audio/*"><p class="small muted">Up to 5 minutes. Films and recordings stay in this browser. Nothing is uploaded.</p></div>
+    </div></div></section>
+    <section id="s-gaps" aria-label="Your gaps"><div id="t-review"></div>
+      <section class="block section" id="t-takes" aria-labelledby="t-th"><h2 id="t-th">Your takes</h2><ul class="rows" id="t-list"></ul></section></section>`;
   setPhase('idle');
   $('#t-min').style.left = `${(talk.secs[0] / (talk.secs[1] + 30)) * 100}%`;
   renderAsk($('#talk-ask'));
-  shown = takesFor(key()).at(-1) || null;
-  review(); list();
+  if (demo) mountDemo($('#demo'), id);
+  list();
+  goStep(demo && !shown ? 'watch' : 'practise');
+  el.onclick = e => { const b = e.target.closest('[data-step]'); if (b && !b.disabled && !S.busy) { goStep(b.dataset.step); scrollTo({ top: 0 }); } };
   $('#talk-ask').onclick = e => { const b = e.target.closest('[data-check]'); if (b) { setSetting('wordCheck', b.dataset.check === 'on'); renderAsk($('#talk-ask')); } };
   $('#notes').oninput = e => Prefs.set('notes:' + id, e.target.value);
   $('#cam').onchange = e => setCam(e.target.checked);
-  if (camOn) setCam(true);
+  $('#t-file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) useFilm(f); };
   if ($('#shuffle')) $('#shuffle').onclick = () => { if (S.busy) return; topic++; Prefs.set('notes:quick', ''); rerender(); };
   $('#t-rec').onclick = press;
   $('#t-list').onclick = async e => {
     const o = e.target.closest('[data-open]')?.dataset.open, d = e.target.closest('[data-del]')?.dataset.del;
     if (S.busy) return;
-    if (o) { stopAll(); shown = S.takes.find(t => t.id === o); review(); list(); }
+    if (o) { stopAll(); shown = S.takes.find(t => t.id === o); review(); list(); scrollTo({ top: 0 }); }
     if (d) {
-      const gone = await removeTakes([d]), draw = () => { if ($('#t-list')) { if (!S.takes.includes(shown)) shown = takesFor(key()).at(-1) || null; review(); list(); } };
+      const gone = await removeTakes([d]), draw = () => { if ($('#t-list')) { if (!S.takes.includes(shown)) shown = takesFor(key()).at(-1) || null; list(); goStep(shown ? 'gaps' : 'practise'); } };
       draw();
       toast('Take deleted.', { label: 'Undo', run: async () => { await restoreTakes(gone); draw(); } });
     }
@@ -96,7 +127,23 @@ export function render(el, [id = 'quick'], rerender, query) {
   let noting;
   $('#t-review').oninput = e => { if (e.target.id !== 't-note' || !shown) return; const k = shown; k.note = e.target.value; clearTimeout(noting); noting = setTimeout(() => Store.put('takes', k), 500); };
 }
-export function keydown(e) { if (e.key.toLowerCase() === 'r') press(); }
+function goStep(to) {
+  step = to;
+  for (const [k] of STEPS) { const s = $('#s-' + k); if (s) s.hidden = k !== to; }
+  $$('.stepper [data-step]').forEach(b => { if (b.dataset.step === to) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); b.disabled = b.dataset.step === 'gaps' && !shown; });
+  if (to !== 'watch') pauseDemo();
+  if (to === 'watch' || to === 'gaps') { stopCam(); if ($('#mirror')) { $('#mirror').hidden = true; $('#frame').hidden = true; } }
+  if (to === 'practise') { dropUrl(); $('#t-review').innerHTML = ''; focusNote(); if (camOn && !cam) setCam(true); }
+  if (to === 'gaps') review();
+}
+// One thing to work on, carried over from the last take.
+function focusNote() {
+  const g = shown?.coach && gapsOf(shown.coach)[0], el = $('#focus');
+  el.hidden = !g;
+  if (g) el.innerHTML = `${icon('flag')}<div><h2>This time: ${lowerFirst(SKILLS[g.k].title)}</h2><p>${SKILLS[g.k].fix[0]} ${SKILLS[g.k].fix[1]}</p></div>`;
+}
+const lowerFirst = s => s[0].toLowerCase() + s.slice(1);
+export function keydown(e) { if (e.key.toLowerCase() === 'r' && step === 'practise') press(); }
 
 function setPhase(p, status, sub) {
   phase = p;
@@ -108,7 +155,7 @@ function setPhase(p, status, sub) {
   b.setAttribute('aria-label', { idle: 'Start your talk', prep: 'Start now', record: 'Finish your talk', busy: 'Working' }[p]);
   $('#t-status').textContent = status || 'Ready when you are';
   $('#t-sub').textContent = sub ?? 'Stand up, breathe out, then press record.';
-  $('#cam').disabled = p !== 'idle';
+  $('#cam').disabled = $('#t-file').disabled = p !== 'idle';
   if (p === 'idle') { $('#t-clock').textContent = '0:00'; $('#t-bar').style.width = 0; b.style.setProperty('--level', 0); }
 }
 function press() {
@@ -125,7 +172,7 @@ function press() {
 }
 async function go() {
   const t = talk, prompt = talk.prompt, [lo, hi] = t.secs, live = () => talk === t && !!$('#t-rec') && S.busy;
-  let stream = null, film = null, chunks = [], my;
+  let stream = null, film = null, chunks = [], my, filmAt = 0;
   stopAll();
   S.busy = true;
   setPhase('busy', 'Opening the microphone…', '');
@@ -137,27 +184,30 @@ async function go() {
       film = new MediaRecorder(new MediaStream([...cam.getVideoTracks(), ...stream.getAudioTracks().map(a => a.clone())]), { mimeType: type, videoBitsPerSecond: 900000 });
       film.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
       film.start(1000);
+      filmAt = performance.now();
     }
-    let step = '';
+    let said = '';
     my = rec = record(stream, { maxSec: hi + 30, silenceStop: 12, minSpoke: 3, onFrame: f => {
       if (!live()) return;
       $('#t-rec').style.setProperty('--level', f.level.toFixed(2));
       $('#t-clock').textContent = mmss(f.t);
       $('#t-bar').style.width = `${f.progress * 100}%`;
       const s = f.t < lo ? 'Keep going' : f.t < hi - 10 ? 'Good length. Finish when you’re ready' : f.t < hi ? 'Time for your last line' : 'Wrap up';
-      if (s !== step) { step = s; $('#t-status').textContent = s; }
+      if (s !== said) { said = s; $('#t-status').textContent = s; }
     } });
+    zero = performance.now();
+    if (tracker) tracker.track.length = 0;
     stream = null;
     if (checkOn()) speech = startSpeech();
     setPhase('record', 'Keep going', 'Press the button when you finish.');
-    const blob = await rec.done;
+    const blob = await rec.done, track = film && tracker ? tracker.track.splice(0) : null, lag = filmAt ? (zero - filmAt) / 1000 : 0;
     let video = null;
     if (film) { await new Promise(r => { film.onstop = r; film.stop(); }); film.stream.getAudioTracks().forEach(a => a.stop()); video = new Blob(chunks, { type: film.mimeType }); film = null; }
     if (!live()) return;
     setPhase('busy', 'Listening back…', '');
     const heard = speech ? await speech.finish() : null;
     speech = null;
-    if (live()) await keep(t, prompt, blob, video, heard);
+    if (live()) await keep(t, prompt, { blob, video, heard, track, lag });
   } catch (e) {
     if (my && !my.stopped) { my.discard = true; my.stop(); }
     if (film && film.state !== 'inactive') { film.stream.getAudioTracks().forEach(a => a.stop()); film.stop(); }
@@ -168,68 +218,96 @@ async function go() {
     if (talk === t && $('#t-rec')) { S.busy = false; setPhase('idle'); }
   }
 }
-async function keep(t, prompt, blob, video, heard) {
-  const text = heard?.text || '', a = analyzeSamples(await samplesOf(blob), text);
-  if (!a.spoke) { toast('That take was silent. Check your microphone in Settings, then record again.'); return; }
+const SKIP = { // measures that don't suit an exercise, such as flow where long silences are the point
+  'l-hold-silence': ['flow', 'pace', 'slow'], 'l-nerves': ['flow', 'pauses', 'slow'], 'l-before': ['flow', 'slow'], 'l-move': ['flow', 'sway'], 'l-audience': ['flow'], 'l-where-pause': ['flow'], question: ['flow'], number: ['flow'],
+  'l-eyes': ['eyes'], 'l-microphone': ['eyes', 'view', 'hands', 'busy'], 'l-stance': ['view'], 'l-camera': ['view'],
+};
+// Everything the coach needs from one take. Also run on takes from before the coach existed.
+function assess(k, a) {
+  const on = t => a.act[Math.round(t / HOP_S)] === 1, voice = voiceReadings(a), body = k.track?.length ? bodyReadings(k.track, on, a.dur) : null;
+  k.coach = coach({ a, voice, body, words: k.talk.words, wpm: a.wpm, fillers: findFillers(k.heard), secs: k.talk.secs, skip: SKIP[k.targetId.slice(5)] });
+  const eyes = []; if (body) { let from = 0; for (const [x, y] of [...body.away, [a.dur, a.dur]]) { if (x > from) eyes.push([from, x]); from = y; } }
+  k.lanes = { dur: Math.round(a.dur * 100) / 100, film: !!body, speech: voice.phrases.map(p => [p.a, p.b]), eyes, hands: body?.moves || [] };
+}
+async function keep(t, prompt, { blob = null, video = null, heard = null, track = null, lag = 0, a = null }) {
+  const text = heard?.text || '';
+  a ||= analyzeSamples(await samplesOf(blob), text);
+  if (!a.spoke) { toast('We couldn’t hear a voice in that take. Check your microphone in Settings, then record again.'); return; }
   const take = {
-    id: 't:' + uid(), targetId: 'talk:' + t.id, targetTitle: t.id === 'quick' ? prompt : t.title, createdAt: Date.now(), blob, mime: blob.type, video, mode: 'talk', speed: 1, seg: null, text: '', focus: null,
-    metrics: { ...slim(a), match: null }, model: null, words: null, heard: text, ratings: {}, note: '',
+    id: 't:' + uid(), targetId: 'talk:' + t.id, targetTitle: t.id === 'quick' ? prompt : t.title, createdAt: Date.now(), blob, mime: (blob || video).type, video, mode: 'talk', speed: 1, seg: null, text: '', focus: null,
+    metrics: { ...slim(a), match: null }, model: null, words: null, heard: text, ratings: {}, note: '', track, lag,
     talk: { secs: t.secs, dur: a.dur, words: countWords(text), fillers: findFillers(text).length, pauses: a.pauses.filter(p => p[1] - p[0] >= 0.5).length },
   };
-  take.score = totalScore(takeParts(take));
+  assess(take, a);
+  take.score = coachScore(take.coach);
+  take.by = 'coach';
   S.takes.push(take);
   try { await Store.put('takes', take); } catch {
-    take.video = null; // the film is the big part, so keep the voice if both don't fit
-    try { await Store.put('takes', take); toast('There wasn’t room for the video, so only your voice was kept.'); } catch { toast('This browser is out of storage, so the take won’t be kept. Export a backup, then delete old takes.'); }
+    if (blob) take.video = null; // the film is the big part, so keep the voice if both don't fit
+    try { if (!blob) throw 0; await Store.put('takes', take); toast('There wasn’t room for the video, so only your voice was kept.'); } catch { toast('This browser is out of storage, so the take won’t be kept. Export a backup, then delete old takes.'); }
   }
   shown = take;
-  if (heard && !text) toast(SPEECH_ERRORS[heard.error] || 'No words were recognised, so there is no pace or filler count.');
+  if (heard && !text) toast(SPEECH_ERRORS[heard.error] || 'No words were recognised, so there is no filler count.');
   changed('takes');
-  review(); list();
-  $('#t-review').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  list();
+  S.busy = false;
+  goStep('gaps');
+  scrollTo({ top: 0 });
   changed('take', take);
+}
+// A film made somewhere else goes through the same checks.
+async function useFilm(file) {
+  const t = talk, prompt = talk.prompt, live = () => talk === t && !!$('#t-rec') && S.busy;
+  if (S.busy) return;
+  stopAll(); stopCam();
+  $('#mirror').hidden = $('#frame').hidden = true;
+  S.busy = true;
+  setPhase('busy', 'Listening to your film…', 'Keep this tab open.');
+  try {
+    const x = await samplesOf(file).catch(() => { throw new Error('This browser can’t read the sound in that file. Try an MP4, MOV or WebM film.'); });
+    if (x.length > 16000 * 305) throw new Error('That film is longer than 5 minutes. Cut out one part of it, then try again.');
+    const a = analyzeSamples(x, '');
+    if (!live()) return;
+    const isFilm = file.type.startsWith('video'), track = isFilm && a.spoke ? await watch(file) : null;
+    if (live()) await keep(t, prompt, isFilm ? { video: file, track, a } : { blob: file, a });
+  } catch (e) { if (!e.cancelled) toast(e.message || String(e)); } finally { if (talk === t && $('#t-rec')) { S.busy = false; setPhase('idle'); if (camOn && step === 'practise') setCam(true); } }
+}
+async function watch(film) {
+  study = new AbortController();
+  const me = study;
+  setPhase('busy', 'Watching your body language…', 'Keep this tab open.');
+  try { return await studyFilm(film, p => { if ($('#t-bar')) $('#t-bar').style.width = `${p * 100}%`; }, me.signal); } catch (e) { toast(e.message); return null; } finally { if (study === me) study = null; }
 }
 
 // ---------------------------------------------------------------- feedback
-const CHECKS = [['hook', 'I opened with a hook, not a greeting'], ['point', 'I had one clear point'], ['example', 'I gave a real example'], ['close', 'I finished on a strong line'], ['eyes', 'I kept my eyes up and my hands free']];
+const CHECKS = [['hook', 'I opened with a hook, not a greeting'], ['point', 'I had one clear point'], ['example', 'I gave a real example'], ['close', 'I finished on a strong line']];
 const RATES = [[1, 'Not yet'], [2, 'Close'], [3, 'Yes']];
 const checks = () => (talk.checks ? talk.checks.map((c, i) => ['c' + i, c]) : CHECKS);
-function advice(k) {
-  const P = Object.fromEntries(takeParts(k).map(p => [p.k, p])), out = [], list = findFillers(k.heard);
-  if (P.length.score < 100) out.push(k.talk.dur < k.talk.secs[0] ? 'You finished early. Add one example, and what it felt like.' : 'You ran over. Cut the weakest point, not the pauses.');
-  if (list.length) { const n = {}; for (const f of list) n[f.w] = (n[f.w] || 0) + 1; const [w, c] = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; if (P.fillers.score < 90) out.push(`“${w}” came up ${c === 1 ? 'once' : `${c} times`}. When you feel it coming, close your mouth and breathe.`); }
-  if (P.pace?.score < 85) out.push(k.metrics.wpm > 140 ? 'You’re rushing. Stop for a full breath after each idea.' : 'There’s a lot of space. Think in phrases, and say each one in a single breath.');
-  if (P.pauses.score < 70) out.push('Add silence. Pause after your first line and before your last one.');
-  if (P.melody.score < 75) out.push('Your voice stayed fairly flat. Pick one word in each sentence and lift it.');
-  if (!out.length) out.push('Strong delivery. Give it again without your notes, or try a quick talk.');
-  return out.slice(0, 3);
-}
-function marked(text) {
-  let at = 0, out = '';
-  for (const f of findFillers(text)) { out += esc(text.slice(at, f.at)) + `<mark>${esc(text.slice(f.at, f.at + f.len))}</mark>`; at = f.at + f.len; }
-  return out + esc(text.slice(at));
-}
-function review() {
-  const el = $('#t-review'), k = shown;
-  if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = null; }
-  el.hidden = !k;
-  if (!k) { el.innerHTML = ''; return; }
-  const s = takeScore(k), g = grade(s), w = (k.heard || '').split(/\s+/).filter(Boolean);
-  if (k.video) videoUrl = URL.createObjectURL(k.video);
-  el.innerHTML = `<div class="score"><b class="num">${s}</b><div><h2 id="t-rh">${GRADE_WORD[g]}</h2><p class="small muted">${fmtAgo(k.createdAt)}${k.talk.words ? `, ${k.talk.words} words` : '. Words not checked, so no pace or fillers'}</p></div>${k.blob && !k.video ? `<div class="acts" style="flex:none"><button class="btn" data-act="play">${icon('play')}Play me</button></div>` : ''}</div>
-    ${talk.id === 'quick' ? `<p><b>${esc(k.targetTitle)}</b></p>` : ''}
-    ${k.video ? `<video class="mirror playback" src="${videoUrl}" controls playsinline aria-label="Your talk"></video><p class="small muted">Watch it once with the sound off. Look at your eyes, hands and shoulders.</p>` : ''}
-    <ul class="notes">${advice(k).map(n => `<li>${esc(n)}</li>`).join('')}</ul>
-    <div class="parts">${takeParts(k).map(p => `<div class="part"><b>${p.label}</b><span class="num">${esc(p.value)}</span><span class="bar ${p.score >= 75 ? 'good' : ''}"><i style="width:${Math.round(p.score)}%"></i></span><span class="small">${esc(p.hint)}</span></div>`).join('')}</div>
-    ${w.length > 30 ? `<dl class="ends"><div><dt>You opened with</dt><dd>“${esc(w.slice(0, 14).join(' '))}…”</dd></div><div><dt>You closed with</dt><dd>“…${esc(w.slice(-14).join(' '))}”</dd></div></dl>` : ''}
-    ${k.heard ? `<details><summary>What was heard</summary><p class="transcript">${marked(k.heard)}</p></details>` : ''}
-    <details ${talk.checks || k.note || Object.values(k.ratings || {}).some(Boolean) ? 'open' : ''}><summary>Check it like a coach</summary>
-      ${checks().map(([c, q2]) => `<div class="check"><span>${q2}</span><span class="seg" role="group" aria-label="${q2}">${RATES.map(([v, l]) => `<button type="button" data-rate="${c}" data-v="${v}" aria-pressed="${k.ratings?.[c] === v}">${l}</button>`).join('')}</span></div>`).join('')}
-      <div class="field"><label for="t-note">One thing to change next time</label><textarea id="t-note" rows="2">${esc(k.note)}</textarea></div></details>`;
+const selfCheck = k => `<details ${talk.checks || k.note || Object.values(k.ratings || {}).some(Boolean) ? 'open' : ''}><summary>What only you can judge</summary>
+  ${checks().map(([c, q2]) => `<div class="check"><span>${q2}</span><span class="seg" role="group" aria-label="${q2}">${RATES.map(([v, l]) => `<button type="button" data-rate="${c}" data-v="${v}" aria-pressed="${k.ratings?.[c] === v}">${l}</button>`).join('')}</span></div>`).join('')}
+  <div class="field"><label for="t-note">One thing to change next time</label><textarea id="t-note" rows="2">${esc(k.note)}</textarea></div></details>`;
+async function review() {
+  const k = shown, t = talk, el = $('#t-review');
+  if (!k || step !== 'gaps') return;
+  const mine = takesFor(key()).filter(x => talk.id !== 'quick' || x.targetTitle === k.targetTitle), prev = mine[mine.indexOf(k) - 1], demo = await demoStats(talk.id), here = () => shown === k && talk === t && step === 'gaps' && el.isConnected;
+  if (!here()) return;
+  const draw = () => { dropUrl(); if (k.video || k.blob) mediaUrl = URL.createObjectURL(k.video || k.blob); showFeedback(el, k, { talk, prev, demo, url: mediaUrl, extra: selfCheck(k), canStudy: !!k.video && !k.track }); };
+  draw();
+  if (!k.coach && (k.blob || k.video)) {
+    try { assess(k, analyzeSamples(await samplesOf(k.blob || k.video), k.heard)); await Store.put('takes', k); } catch { return; }
+    if (here()) draw();
+  }
 }
 async function onReview(e) {
-  const r = e.target.closest('[data-rate]'), k = shown;
-  if (e.target.closest('[data-act="play"]')) { stopAll(); playBlob(k.blob, newToken()).catch(x => { if (!x.cancelled) toast(x.message); }); }
+  const r = e.target.closest('[data-rate]'), k = shown, go2 = e.target.closest('[data-go]')?.dataset.go;
+  if (S.busy) return;
+  if (go2 === 'again') { goStep('practise'); scrollTo({ top: 0 }); }
+  if (go2 === 'watch') { goStep('watch'); scrollTo({ top: 0 }); }
+  if (go2 === 'study') {
+    const b = e.target.closest('button'); b.disabled = true; b.textContent = 'Watching your film…'; S.busy = true;
+    try { k.track = (await watch(k.video)) || []; assess(k, analyzeSamples(await samplesOf(k.video), k.heard)); k.score = coachScore(k.coach); k.by = 'coach'; await Store.put('takes', k); } catch (x) { toast(x.message); } finally { S.busy = false; if ($('#t-rec')) setPhase('idle'); }
+    if (shown === k && step === 'gaps') { review(); list(); }
+  }
   if (r) {
     const c = r.dataset.rate, v = +r.dataset.v;
     k.ratings = { ...k.ratings, [c]: k.ratings?.[c] === v ? 0 : v };

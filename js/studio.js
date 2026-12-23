@@ -1,7 +1,7 @@
 // The practice screen: hear a line, say it, see how close it was. Works for units, drills, videos and files.
 import { $, $$, esc, icon, clamp, uid, plural, fmtTime, parseTime, fmtAgo, fmtLength, toast, confirmBox, cssVar, sizeCanvas, tickStep, cancelled } from './util.js';
 import { plainText, countWords, wordsOf, renderScript } from './script.js';
-import { SR as RATE, HOP_S, analyzeSamples, melodyMatch, samplesOf } from './analysis.js';
+import { SR as RATE, HOP_S, analyzeSamples, melodyMatch, tuneGap, samplesOf } from './analysis.js';
 import { Player, onTitle, showYouTube, showFile, showDrillAudio, hidePlayer, drillSamples, fileSamples, newToken, stopAll, wait, playSegment, playBlob } from './player.js';
 import { openMic, record } from './recorder.js';
 import { startSpeech, speechSupported, compareWords, canCheck, SPEECH_ERRORS } from './speech.js';
@@ -491,7 +491,7 @@ function renderReview() {
     <div class="score"><b class="num">${score}</b><div><h2 id="review-h">${GRADE_WORD[g]}</h2><p class="small muted">${fmtAgo(k.createdAt)}, ${k.mode === 'read' ? 'read aloud' : `${k.mode} at ${k.speed}×`}${W ? '' : '. Delivery only, words not checked'}</p></div>
       <div class="acts" style="flex:none">${k.blob ? `<button class="btn" data-act="play-me">${icon('play')}Play me</button>` : ''}${k.seg && k.blob ? `<button class="btn" data-act="both">Compare</button>` : ''}</div></div>
     ${strip}
-    <ul class="notes">${advice(k).map(n => `<li>${esc(n)}</li>`).join('')}</ul>
+    <ul class="notes">${[...(gapText(R) ? [gapText(R)] : []), ...advice(k)].slice(0, 4).map(n => `<li>${esc(n)}</li>`).join('')}</ul>
     ${R.you ? `<div class="block"><div class="voices">${R.modelFull ? '<span class="m">Model</span>' : ''}<span>You</span><em>Pitch in semitones</em></div><canvas class="contour" id="contour" role="img" aria-label="Your pitch over time${R.modelFull ? ' next to the model’s' : ''}. Melody range ${k.metrics.rangeSt.toFixed(1)} semitones."></canvas></div>` : ''}
     <div class="parts">${parts.map(p => `<div class="part"><b>${p.label}</b><span class="num">${esc(p.value)}</span><span class="bar ${p.score >= 75 ? 'good' : ''}"><i style="width:${Math.round(p.score)}%"></i></span><span class="small">${esc(p.hint)}</span></div>`).join('')}</div>
     <details ${k.note || Object.values(k.ratings || {}).some(Boolean) ? 'open' : ''}><summary>Rate it yourself</summary>
@@ -499,6 +499,11 @@ function renderReview() {
       <div class="field"><label for="take-note">Note for next time</label><textarea id="take-note" rows="2">${esc(k.note)}</textarea></div>
       ${k.blob ? `<p class="acts" style="margin-top:10px"><button class="btn quiet" data-act="save-audio">${icon('download')}Download this recording</button></p>` : ''}</details>`;
   drawContour();
+}
+const PART = p => (p < 0.2 ? 'At the start' : p < 0.42 ? 'Early in the line' : p < 0.6 ? 'In the middle' : p < 0.8 ? 'Near the end' : 'At the end');
+function gapText({ you, modelFull }) {
+  const g = tuneGap(you, modelFull);
+  return g && `${PART((g.from + g.to) / 2)}, the model’s voice is about ${Math.round(Math.abs(g.by))} semitones ${g.by < 0 ? 'higher' : 'lower'} than yours. It’s shaded below. ${g.by < 0 ? 'Lift your voice there.' : 'Let your voice drop there.'}`;
 }
 function drawContour() {
   const R = S.review, c = R?.you && $('#contour') && sizeCanvas($('#contour'));
@@ -509,6 +514,8 @@ function drawContour() {
   for (const v of [-6, 0, 6]) { g.fillStyle = cssVar('--line'); g.fillRect(L, Math.round(Y(v)), w - L - 6, 1); g.fillStyle = cssVar('--muted'); g.fillText(v > 0 ? '+6' : v < 0 ? '−6' : '0', 4, Y(v) + 4); }
   const s = tickStep(max, w - L);
   for (let x = 0; x <= max; x += s) g.fillText(`${+x.toFixed(2)} s`, X(x), h - 4);
+  const gap = tuneGap(you, m);
+  if (gap) { g.fillStyle = cssVar('--warn-soft'); g.fillRect(X(gap.from * you.span), 4, X(gap.to * you.span) - X(gap.from * you.span), plot); }
   const draw = (a, color, k) => {
     g.strokeStyle = color; g.lineWidth = 2; g.lineJoin = g.lineCap = 'round'; g.beginPath();
     let prev = -10;

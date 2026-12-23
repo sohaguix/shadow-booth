@@ -23,7 +23,7 @@ export function totalScore(parts) {
   const w = parts.reduce((s, p) => s + p.w, 0);
   return w ? Math.round(parts.reduce((s, p) => s + p.score * p.w, 0) / w) : null;
 }
-// Talks have no script, so they're scored on delivery: pace, fillers, real pauses, melody and length.
+// Talks from before the coach were scored on pace, fillers, pauses, melody and length. New ones use coachScore.
 function talkParts({ metrics: m, talk: k }) {
   const min = Math.max(0.25, m.span / 60), parts = [], [lo, hi] = k.secs;
   if (k.words) {

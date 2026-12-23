@@ -174,6 +174,14 @@ export function melodyMatch(a, b) {
   return Math.round(Math.max(0, sxy / Math.sqrt(sxx * syy)) * 100);
 }
 
+// Where your tune is furthest from the model's: a stretch of the line, as shares of its length.
+export function tuneGap(you, model) {
+  if (!you?.spoke || !model?.spoke) return null;
+  const NB = 24, A = contourBins(you, NB), B = contourBins(model, NB), both = A.map((v, i) => (isFinite(v) && isFinite(B[i]) ? v - B[i] : null));
+  let best = null;
+  for (let i = 0; i + 3 < NB; i++) { const w = both.slice(i, i + 4).filter(v => v != null); if (w.length < 3) continue; const m = w.reduce((a, b) => a + b, 0) / w.length; if (!best || Math.abs(m) > Math.abs(best.by)) best = { from: i / NB, to: (i + 4) / NB, by: m }; }
+  return best && Math.abs(best.by) >= 3 ? best : null;
+}
 async function decodeBlob(blob) {
   const ab = await blob.arrayBuffer();
   return new OfflineAudioContext(1, 1, 44100).decodeAudioData(ab);

@@ -14,7 +14,7 @@ function toBlob(url) {
 export async function exportAll(withAudio) {
   const parts = [`{"app":"shadow-booth","version":1,"exportedAt":${Date.now()},"settings":${JSON.stringify(Object.fromEntries(KEYS.map(k => [k, settings[k]])))},"program":${JSON.stringify(settings.program || null)},"earned":${JSON.stringify(settings.earned || {})},"lessons":${JSON.stringify(settings.lessons || {})},"items":${JSON.stringify(S.items.filter(i => i.source !== 'file'))},"takes":[`];
   for (let i = 0; i < S.takes.length; i++) { // one take at a time, so long histories don't fill memory
-    const { blob, video, ...rest } = S.takes[i]; // film is too big for a backup file
+    const { blob, video, track, ...rest } = S.takes[i]; // film is too big for a backup file
     parts.push((i ? ',' : '') + JSON.stringify({ ...rest, audio: withAudio && blob ? await toData(blob) : null }));
   }
   parts.push(']}');
@@ -32,7 +32,7 @@ export async function importAll(file) {
     if (typeof t?.id !== 'string' || !isFinite(t.createdAt) || typeof t.metrics?.rangeSt !== 'number') { bad++; continue; }
     if (have.has(t.id)) continue;
     if (t.talk && !(Array.isArray(t.talk.secs) && [t.talk.dur, t.talk.words, t.talk.fillers, t.talk.pauses, ...t.talk.secs].every(Number.isFinite))) { bad++; continue; }
-    const { audio, video, ...rest } = t;
+    const { audio, video, track, coach, lanes, ...rest } = t; // the coach works these out again from the recording
     try { await Store.put('takes', { ...rest, blob: audio ? toBlob(audio) : null }); takes++; } catch { bad++; }
   }
   for (const k of KEYS) if (data.settings?.[k] != null) Prefs.set(k, settings[k] = data.settings[k]);
