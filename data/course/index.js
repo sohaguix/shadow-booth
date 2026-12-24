@@ -1,6 +1,7 @@
-// The course: "Become a better public speaker". Ten modules, each a list of short lessons.
+// The courses. The first one, on public speaking, is also what the 30-day plan teaches. The others are in work.js and life.js.
+// A course is { id, name, title, goal, who, pose, modules }: `who` is a presenter from data/cast.js, and a module is { name, goal, lessons }.
 //
-// To add a lesson, copy one in a.js or b.js. Its fields:
+// To add a lesson, copy one in any of these files. Its fields:
 //   id, title    the id is used in links and saved progress, so don't change it later
 //   key          the one line to remember. It also appears on the printable checklist
 //   why, how     paragraphs, then steps
@@ -8,12 +9,16 @@
 //   hear         ['pause' | 'pace' | 'ends', script]. Read by the browser's own voice, two ways
 //   swap         [[what people often do, what to do instead], …]
 //   quiz         [question, [options], index of the right one, why]
-//   do           the practice: { drill: unit id }, { talk: talk id } or say(…) for an exercise of its own
+//   do           the practice: { drill: unit id }, { talk: talk id } or say(…) for an exercise of its own,
+//                which also needs a demo named "l-" plus the lesson's id in data/demos/
 //   vids, src    YouTube ids from data/videos.json, and keys of SOURCES
 import a from './a.js';
 import b from './b.js';
+import { interviews, pitches, meetings } from './work.js';
+import { stories, conversation, camera, american } from './life.js';
 
-export const COURSE = { title: 'Become a better public speaker', modules: [...a, ...b] };
+const core = { id: 'speaking', name: 'Public speaking', title: 'Become a better public speaker', goal: 'Voice, pauses, structure, body language and nerves, from the first breath to the last question.', who: 'maya', pose: 'open', modules: [...a, ...b] };
+export const COURSES = [core, { ...interviews, pose: 'offer' }, { ...pitches, pose: 'up' }, { ...meetings, pose: 'left' }, { ...stories, pose: 'heart' }, { ...conversation, pose: 'compare' }, { ...camera, pose: 'wave' }, { ...american, pose: 'one' }];
 
 // The lesson for each day of the 30-day plan. It matches that day's drill or talk.
 export const DAY_LESSONS = [

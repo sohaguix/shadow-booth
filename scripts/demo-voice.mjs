@@ -2,13 +2,14 @@
 // Needs Node and ffmpeg. In a folder outside this repo: npm i kokoro-js, then
 //   node <repo>/scripts/demo-voice.mjs <that folder> [id …]
 //   node scripts/demo-voice.mjs --measure        (only measures the files again)
-// The voice is Kokoro-82M (Apache 2.0), a stock voice called af_sarah, chosen because it ends statements on a falling tone. It is not a copy of any teacher in the library.
+// The voices are stock voices from Kokoro-82M (Apache 2.0), listed in data/cast.js. None of them copies a teacher in the library.
 import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import { createRequire } from 'module';
 import { pathToFileURL, fileURLToPath } from 'url';
 import { SCRIPTS } from '../data/demos/scripts.js';
+import { CAST, castOf } from '../data/cast.js';
 import { analyzeSamples } from '../js/analysis.js';
 import { voiceReadings, coach } from '../js/coach.js';
 
@@ -37,7 +38,7 @@ async function speak(id, speed) {
   const parts = [new Float32Array(RATE * 0.35)], times = [];
   let at = 0.35;
   for (const [, text, gap] of rowsOf(id)) {
-    const x = text ? trim((await tts.generate(said(text), { voice: 'af_sarah', speed })).audio) : new Float32Array(0);
+    const x = text ? trim((await tts.generate(said(text), { voice: CAST[castOf(id)].voice, speed })).audio) : new Float32Array(0);
     times.push([+at.toFixed(2), +(at + x.length / RATE).toFixed(2)]);
     parts.push(x, new Float32Array(Math.round(RATE * gap)));
     at += x.length / RATE + +gap;
@@ -50,5 +51,5 @@ for (const id of Object.keys(SCRIPTS)) {
   if (only.length && !only.includes(id)) continue;
   let r = await speak(id, 0.8);
   if (r.wpm > 160) r = await speak(id, Math.max(0.68, 0.8 * (150 / r.wpm))); // the course teaches 115 to 165 words a minute
-  console.log(id, all[id].dur, 's', JSON.stringify(r));
+  console.log(id, castOf(id), all[id].dur, 's', JSON.stringify(r));
 }

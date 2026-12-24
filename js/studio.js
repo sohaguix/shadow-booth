@@ -6,7 +6,7 @@ import { Player, onTitle, showYouTube, showFile, showDrillAudio, hidePlayer, dri
 import { openMic, record } from './recorder.js';
 import { startSpeech, speechSupported, compareWords, canCheck, SPEECH_ERRORS } from './speech.js';
 import { scoreParts, totalScore, takeScore, takeParts, grade, GRADE_WORD, SOLID_TAKES, SOLID_SCORE } from './scoring.js';
-import { catalog, getVideo, getLines, findClips, hasClip, lessonsFor, unitById, placeOf, talkById, lessonById, lessonForUnit, DRILL_VOICE, SPEAKER, SHORT } from './catalog.js';
+import { catalog, getVideo, getLines, findClips, hasClip, lessonsFor, unitById, placeOf, talkById, lessonById, lessonForUnit, DRILL_VOICE, SPEAKER, SHORT, nameOf, shortOf, greatTalk, TEACHERS } from './catalog.js';
 import { S, settings, setSetting, changed, findDrill, clipsOf, takesFor, unitStatus, removeTakes, restoreTakes, removeItem, putItem } from './state.js';
 import { Store } from './store.js';
 import { openDrillEditor } from './drill-editor.js';
@@ -19,7 +19,7 @@ const T = () => S.target;
 const keyOf = t => (t.type === 'drill' ? 'drill:' + t.drill.id : t.clipId);
 const textOf = t => (t.type !== 'drill' ? t.text || '' : t.focus != null ? t.drill.lines[t.focus] : t.drill.lines.join('\n'));
 const hasModel = t => t.type !== 'drill' || !!t.drill.audio;
-const modelName = t => (t.type === 'yt' ? SHORT[getVideo(t.videoId)?.speaker] || 'The speaker' : 'The model');
+const modelName = t => (t.type === 'yt' ? shortOf(getVideo(t.videoId)) : 'The model');
 export const wordDrill = w => ({ id: 'w:' + w, title: `“${w}”`, lines: [`${w} | ${w} | ${w}`], words: [w], cue: 'Say the word three times, with a short stop between.', word: true });
 export const titleOf = t => (t.type === 'drill' ? t.drill.title : t.type === 'yt' ? getVideo(t.videoId)?.title || 'YouTube video' : S.files.find(f => f.id === t.fileId)?.name || 'Your file');
 export function linkFor(targetId) {
@@ -44,7 +44,7 @@ export async function openStudio(kind, id, opts = {}) {
     const d = kind === 'word' ? wordDrill(id.toLowerCase().slice(0, 40)) : findDrill(id);
     if (!d) return false;
     t = { type: 'drill', drill: d, focus: null, start: 0, end: 0 };
-    back = kind === 'word' ? ['#/progress', 'Progress'] : placeOf(id) ? [`#/skills/${placeOf(id).track.id}`, placeOf(id).track.name] : /^wu-/.test(id) ? ['#/home', 'Today'] : ['#/library/drills', 'My scripts'];
+    back = kind === 'word' ? ['#/progress', 'Progress'] : placeOf(id) ? [`#/skills/${placeOf(id).track.id}`, placeOf(id).track.name] : /^wu-/.test(id) ? ['#/home', 'Today'] : /^ph-/.test(id) ? ['#/library/phrases', 'Phrases'] : ['#/library/drills', 'My scripts'];
   } else if (kind === 'clip') {
     const c = S.items.find(i => i.id === id && i.kind === 'clip');
     if (!c || (c.source === 'file' && !S.files.some(f => f.id === c.fileId))) return false;
@@ -57,6 +57,8 @@ export async function openStudio(kind, id, opts = {}) {
   if (!t) return false;
   lessonHere = !!lessonById(opts.lesson);
   if (t.type !== 'drill') back = t.type === 'yt' ? ['#/library/videos', 'Videos'] : ['#/library/files', 'Your files'];
+  const sp = /^sp:(\w+)$/.exec(opts.from || '')?.[1];
+  if (sp) back = TEACHERS[sp] ? [`#/speakers/${sp}`, TEACHERS[sp].name] : ['#/speakers/talks', 'Great talks'];
   if (opts.from && findDrill(opts.from)) back = [`#/practice/drill/${encodeURIComponent(opts.from)}`, findDrill(opts.from).title];
   if (lessonById(opts.lesson)) back = [`#/learn/${opts.lesson}`, lessonById(opts.lesson).title];
   S.target = t;
@@ -103,7 +105,7 @@ function renderHead() {
     if (t.drill.kind === 'drill') acts = `<button class="btn" data-act="edit-drill">${icon('edit')}Edit</button><button class="btn" data-act="del-drill">${icon('trash')}Delete</button>`;
   } else if (t.type === 'yt') {
     const v = getVideo(t.videoId);
-    meta = [SPEAKER[v?.speaker] || v?.author, fmtLength(v?.duration)].filter(Boolean).join(', ');
+    meta = [nameOf(v), fmtLength(v?.duration)].filter(Boolean).join(', ');
     acts = `<a class="btn" href="https://www.youtube.com/watch?v=${encodeURIComponent(t.videoId)}" target="_blank" rel="noopener">${icon('external')}YouTube</a>`;
   }
   if (t.clipId) acts += `<button class="btn" data-act="del-clip">${icon('trash')}Delete saved line</button>`;
@@ -114,8 +116,9 @@ function renderHead() {
 // ---------------------------------------------------------------- listen
 function renderListen() {
   const t = T(), d = t.type === 'drill' ? t.drill : null;
-  $('#cue').hidden = !d?.cue;
-  $('#cue').textContent = d?.cue || '';
+  const cue = d?.cue || (t.type === 'yt' && greatTalk(t.videoId)?.study.join(' ')) || '';
+  $('#cue').hidden = !cue;
+  $('#cue').textContent = cue;
   $('#words').hidden = !d?.words?.length;
   if (d?.words?.length) renderWords();
   $('#transport').hidden = !hasModel(t);
@@ -123,7 +126,7 @@ function renderListen() {
   $('#tune').hidden = !!d;
   const L = d?.search ? lessonsFor(d.search) : [];
   $('#lessons').hidden = !L.length;
-  $('#lesson-list').innerHTML = L.map(v => `<a class="row" href="#/practice/yt/${v.id}?from=${encodeURIComponent(d.id)}">${icon('play')}<span><span class="t">${esc(v.title)}</span><span class="s">${esc([SPEAKER[v.speaker], fmtLength(v.duration), v.lines ? `${v.lines} lines` : ''].filter(Boolean).join(', '))}</span></span>${icon('right')}</a>`).join('');
+  $('#lesson-list').innerHTML = L.map(v => `<a class="row" href="#/practice/yt/${v.id}?from=${encodeURIComponent(d.id)}">${icon('play')}<span><span class="t">${esc(v.title)}</span><span class="s">${esc([nameOf(v), fmtLength(v.duration), v.lines ? `${v.lines} lines` : ''].filter(Boolean).join(', '))}</span></span>${icon('right')}</a>`).join('');
   syncControls();
 }
 function renderWords() {

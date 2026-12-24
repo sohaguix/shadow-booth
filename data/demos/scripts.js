@@ -1,7 +1,10 @@
 // The demo talks. One line per phrase:  gesture | words | silence after, in seconds | what to notice (optional)
 // *word* is the word to stress. A gesture can end with @l, @r or @d for where the speaker looks, and >l, >r or >c to walk.
-// The speaker, Maya, and everything she talks about are made up. After a change, run the voice again: see README.
+// The speakers and everything they talk about are made up. data/cast.js says who gives each talk. After a change, run the voice again: see README.
+import COURSES from './scripts-courses.js';
+
 export const SCRIPTS = {
+  ...COURSES,
   intro: `home | Hi, I’m *Maya*. | .7 | Name first, then a pause, so people can catch it.
 small | I help small shops stop losing *sales* at the checkout. | .8 | One problem in plain words. No job title yet.
 open | Most of them don’t need more *visitors*. | .4 |
@@ -44,17 +47,17 @@ offer | Try it with the next person you *meet*. | .6 |`,
   recommend: `home | If you only cook one thing this month, make *shakshuka*. | .8 | The answer comes first.
 small | It’s eggs, cooked slowly in tomato and *pepper*. | .7 |
 heart | The best moment is when you break the first egg with your *bread*, | .3 |
-open | and it all runs *together*. | 1 | She slows down on the best moment.
+open | and it all runs *together*. | 1 | He slows down on the best moment.
 offer | It’s perfect if you have one pan and *no* patience. | .7 |
 one | So buy a tin of tomatoes *today*. | .5 | One small action, not a list.
 home | You’ll thank me on *Sunday*. | .6 |`,
-  opinion: `home | Meetings should be *twenty-five* minutes long. | .9 | The point is the first sentence. Then she stops.
+  opinion: `home | Meetings should be *twenty-five* minutes long. | .9 | The point is the first sentence. Then he stops.
 small | Not thirty. *Twenty-five*. | .7 | “Not this, but that” makes the point sharp.
 open | Because the last five minutes are when people breathe, | .3 |
 offer | write things down, and get to the *next* one. | .7 |
 right | My team tried it in March. | .4 |
 one | We stopped arriving *late*, because we’d stopped leaving late. | .9 | One example is enough.
-home | Twenty-five minutes. *Try* it this week. | .6 | She ends where she began.`,
+home | Twenty-five minutes. *Try* it this week. | .6 | He ends where he began.`,
   mistake: `home | It’s my *second* week in a new job. | .7 | Time and place in one line.
 open | I write a message about my manager’s *terrible* jokes, | .3 |
 offer | and I send it to my *manager*. | 1.3 | The pause is where the laugh goes. Don’t fill it.
@@ -65,7 +68,7 @@ open | We worked together for six *years*. | .7 |
 home | Now I read every name *twice*. And I still tell him his jokes are bad. | .6 | The lesson is one line, not a lecture.`,
   annoys: `home | Every night, I look for my *keys*. | .7 | A small, true scene that everyone knows.
 left@l | They’re not on the table. | .3 |
-right@r | They’re not by the *door*. | .7 | Her eyes and hands search with her.
+right@r | They’re not by the *door*. | .7 | His eyes and hands search with him.
 open | It happens because my keys have no *home*. | .8 |
 one | So here’s the fix. *One* hook, next to the light switch. | .7 |
 offer | I touch the light, I touch the *hook*. | .7 | The rhythm makes it easy to remember.
@@ -83,7 +86,7 @@ home | I don’t ask if it’s *far*. | .7 | The last line brings back the best 
 open | We miss it because busy *feels* good. | .5 |
 right | You answer, you click, you move, and the day is *full*. | .8 | A list of three gives it rhythm.
 one | Last year I wrote down what I finished each day. | .5 |
-small | Most days, it was *nothing*. | 1 | She lowers her voice, so you lean in.
+small | Most days, it was *nothing*. | 1 | He lowers his voice, so you lean in.
 offer | So now I ask one question at noon. What have I *finished*? | .8 |
 home | Because being busy is not the same as being *useful*. | .7 | Same words as the start. Now they mean more.`,
   home: `home | People should work from home *two* days a week. | .8 | A clear side, in one sentence.
@@ -154,17 +157,17 @@ small | “Where’s the *file*? Who approves *this*?” | .7 |
 one | I want to build one page that answers all *twelve*. | .8 | The idea in one sentence.
 offer | I tested it with the design team in *June*. | .5 |
 down | Their questions dropped by *half* in two weeks. | .9 | Proof. A small test beats a big promise.
-two | It needs one person, for *two* weeks. | .7 | She says the cost before anyone asks.
+two | It needs one person, for *two* weeks. | .7 | He says the cost before anyone asks.
 open | So I’m asking for *Priya*, starting on Monday. | .8 | A clear ask. Then silence. Don’t talk past it.
 home | Can we *do* that? | .8 |`,
   weakness: `home | I used to say *yes* too quickly. | .9 | A real weakness, not a strength in disguise.
-down | Last year I took on three projects in one week, and one of them was *late*. | .8 | She says what it cost.
+down | Last year I took on three projects in one week, and one of them was *late*. | .8 | He says what it cost.
 open | That was on *me*. | .8 |
 one | So now I do *one* thing. | .4 |
 small | Before I say yes, I open my calendar and find the *hours*. | .7 | What changed, in one clear habit.
 offer | If they’re not there, I say *when* I can do it. | .7 |
-home | I haven’t missed a date *since*. | .6 | She finishes on the result, not the problem.`,
-  price: `home | You’re right to look at the *price*. | .7 | She agrees first. Nobody wants a fight.
+home | I haven’t missed a date *since*. | .6 | He finishes on the result, not the problem.`,
+  price: `home | You’re right to look at the *price*. | .7 | He agrees first. Nobody wants a fight.
 open | If you only need the pages, they can do that for *less*. | .7 |
 one | What you get from us is *one* thing. | .4 |
 offer | We test every page with your *customers* before you pay for the build. | .8 | One difference, said clearly.
@@ -175,7 +178,7 @@ home | If it teaches you nothing, you owe me *nothing*. | .7 | A next step that�
 offer | What I *do* know is that sign-ups rose in all three cities. | .7 | Then something solid.
 one | I’ll send you the exact figure by *four* o’clock today. | .8 | A time makes it a promise.
 open | And whatever that number is, | .3 |
-small | the thing to decide *today* is the same. | .7 | The bridge back to her point.
+small | the thing to decide *today* is the same. | .7 | The bridge back to his point.
 home | Do we open in the *fourth* city? | .8 |`,
   disagree: `home | We both want this launch to go *well*. | .8 | What you share comes first.
 small | I’m worried about the *date*. | .8 | “I’m worried”, not “you’re wrong”.
@@ -185,7 +188,7 @@ open | So here’s another *option*. | .4 |
 one | We launch to one *city* on your date, | .5 |
 offer | and to everyone two weeks *later*. | .8 | Bring a way forward, not only a no.
 home | You keep the date, and we keep the *customers*. | .7 |`,
-  sceptic: `home | You think this is a lot of money for a *form*. | .8 | She says their view fairly, before her own.
+  sceptic: `home | You think this is a lot of money for a *form*. | .8 | He says their view fairly, before his own.
 open | If it were only a form, I’d *agree*. | .8 |
 offer | Here’s what we don’t see from this room. | .5 |
 right@r | Last week I watched a man fill it in on his phone, on a *bus*. | .6 |
@@ -213,7 +216,7 @@ small | “Sorry to bother you.” “Sorry for the *delay*.” | .7 |
 open | It costs you more than you *think*. | .5 |
 down | Every sorry tells people that your message is a *problem*. | .9 | The hidden cost.
 offer | Try *thank you* instead. | .7 | A better way, in three words.
-right | Not “sorry I’m late.” “Thank you for *waiting*.” | .8 | She lets you hear the difference.
+right | Not “sorry I’m late.” “Thank you for *waiting*.” | .8 | He lets you hear the difference.
 one | I did it for one month, and people answered *faster*. | .7 |
 home | Open your last email. *Change* one word. | .7 | You can do it today.`,
   full: `home | For two years, I was *afraid* to speak in meetings. | 1 | An honest hook.

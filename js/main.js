@@ -1,7 +1,7 @@
 // Start-up, routing and the shell around every screen. A new screen is one file in views/ plus one line in VIEWS.
 import { $, esc, icon, plural, toast } from './util.js';
 import { Store } from './store.js';
-import { loadCatalog, connectServer, allVideos, UNITS, TALKS, LESSONS, placeOf, lessonById, SPEAKER } from './catalog.js';
+import { loadCatalog, connectServer, allVideos, UNITS, TALKS, LESSONS, placeOf, lessonById, COURSES, TEACHERS, GREAT_TALKS, PHRASES, nameOf } from './catalog.js';
 import { S, settings, loadState, onChange, myDrills, streak } from './state.js';
 import { openStudio, closeStudio, initStudio } from './studio.js';
 import { initDrillEditor } from './drill-editor.js';
@@ -11,12 +11,16 @@ import * as plan from './views/plan.js';
 import * as learn from './views/learn.js';
 import * as skills from './views/skills.js';
 import * as talk from './views/talk.js';
+import * as speakers from './views/speakers.js';
+import * as more from './views/more.js';
+import { TEMPLATES } from '../data/templates.js';
 import * as library from './views/library.js';
 import * as progress from './views/progress.js';
 import * as settingsView from './views/settings.js';
 
-const VIEWS = { home, plan, learn, skills, talk, library, progress, settings: settingsView };
-const NAV = [['home', 'Today', 'home'], ['plan', 'Plan', 'plan'], ['learn', 'Learn', 'learn'], ['skills', 'Skills', 'path'], ['library', 'Library', 'library'], ['progress', 'Progress', 'chart'], ['settings', 'Settings', 'settings']];
+const VIEWS = { home, plan, learn, speakers, skills, talk, library, more, progress, settings: settingsView };
+const NAV = [['home', 'Today', 'home'], ['plan', 'Plan', 'plan'], ['learn', 'Courses', 'learn'], ['speakers', 'Speakers', 'people'], ['skills', 'Practise', 'mic'], ['library', 'Library', 'library'], ['progress', 'Progress', 'chart'], ['settings', 'Settings', 'settings']];
+const TABS = [NAV[0], NAV[2], NAV[4], NAV[3], ['more', 'More', 'more']], HIDDEN = ['plan', 'library', 'progress', 'settings'];
 let current = null, booted = false;
 
 function parse() {
@@ -25,9 +29,9 @@ function parse() {
   return { parts: p.split('/').filter(Boolean).map(safe), query: new URLSearchParams(query || '') };
 }
 function shell(active) {
-  const link = ([k, l, i]) => `<a href="#/${k}" ${k === active ? 'aria-current="page"' : ''}>${icon(i)}${l}</a>`;
-  $('#nav').innerHTML = NAV.map(link).join('');
-  $('#tabbar').innerHTML = NAV.filter(([k]) => k !== 'plan' && k !== 'settings').map(link).join('');
+  const link = now => ([k, l, i]) => `<a href="#/${k}" ${k === now ? 'aria-current="page"' : ''}>${icon(i)}${l}</a>`;
+  $('#nav').innerHTML = NAV.map(link(active)).join('');
+  $('#tabbar').innerHTML = TABS.map(link(HIDDEN.includes(active) ? 'more' : active)).join('');
   const s = streak(), t = today(), n = t?.done, of = t?.tasks.length;
   $('#goal').innerHTML = t ? `<div class="row-b"><b>Day ${t.day.n}</b><span class="muted num">${n} of ${of} tasks</span></div><div class="bar ${n === of ? 'good' : ''}"><i style="width:${(n / of) * 100}%"></i></div>` : '';
   $('#streak').textContent = s ? `${s}-day streak` : '';
@@ -42,7 +46,7 @@ async function route(keepScroll) {
     current = 'practice';
     $('#view').hidden = true;
     $('#studio').hidden = false;
-    shell(lessonById(query.get('lesson')) ? 'learn' : rest[0] === 'drill' && placeOf(rest[1]) ? 'skills' : rest[0] === 'word' ? 'progress' : /^wu-/.test(rest[1]) ? 'home' : 'library');
+    shell(lessonById(query.get('lesson')) ? 'learn' : /^sp:/.test(query.get('from')) ? 'speakers' : rest[0] === 'drill' && placeOf(rest[1]) ? 'skills' : rest[0] === 'word' ? 'progress' : /^wu-/.test(rest[1]) ? 'home' : 'library');
   } else {
     closeStudio();
     current = VIEWS[name] ? name : 'home';
@@ -62,13 +66,19 @@ let hits = [], sel = 0;
 function find(q) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean), ok = s => words.every(w => s.toLowerCase().includes(w));
   const out = [
-    ...LESSONS.filter(l => ok(`${l.title} ${l.key} ${l.module.name} lesson`)).map(l => [l.title, 'Lesson', `#/learn/${l.id}`]),
+    ...COURSES.filter(c => ok(`${c.name} ${c.title} ${c.goal} course`)).map(c => [c.title, 'Course', `#/learn/course/${c.id}`]),
+    ...Object.entries(TEACHERS).filter(([, t]) => ok(`${t.name} ${t.learn} teacher speaker`)).map(([id, t]) => [t.name, 'Speaker', `#/speakers/${id}`]),
+    ...LESSONS.filter(l => ok(`${l.title} ${l.key} ${l.module.name} ${l.course.name} lesson`)).map(l => [l.title, `Lesson, ${l.course.name}`, `#/learn/${l.id}`]),
+    ...GREAT_TALKS.filter(t => ok(`${t.who} ${t.title} ${t.topic} talk`)).map(t => [`${t.who}: ${t.title}`, 'Great talk', `#/speakers/talk/${t.id}`]),
+    ...TEMPLATES.filter(t => ok(`${t.name} ${t.use} template`)).map(t => [t.name, 'Template', `#/library/templates/${t.id}`]),
+    ...PHRASES.filter(p => ok(`${p.name} ${p.when} phrases`)).map(p => [p.name, 'Phrases', `#/library/phrases`]),
     ...UNITS.filter(u => ok(`${u.title} ${u.skill} ${u.search}`)).map(u => [u.title, placeOf(u.id).track.unit, `#/practice/drill/${u.id}`]),
     ...TALKS.filter(t => ok(`${t.title} ${t.prompt} talk`)).map(t => [t.title, 'Talk', `#/talk/${t.id}`]),
     ...myDrills().filter(d => ok(`${d.title} ${d.skill}`)).map(d => [d.title, 'My script', `#/practice/drill/${encodeURIComponent(d.id)}`]),
     ...NAV.filter(n => ok(n[1])).map(n => [n[1], 'Page', `#/${n[0]}`]),
-    ...allVideos().filter(v => ok(v.title)).map(v => [v.title, SPEAKER[v.speaker] || 'Video', `#/practice/yt/${encodeURIComponent(v.id)}`]),
-  ].slice(0, words.length ? 18 : 6);
+    ...allVideos().filter(v => ok(v.title)).map(v => [v.title, nameOf(v) || 'Video', `#/practice/yt/${encodeURIComponent(v.id)}`]),
+  ].map((h, i) => [h, words.length ? words.reduce((n, w) => n + (new RegExp(`(^|[^a-z])${w.replace(/[^a-z0-9]/g, '.')}s?($|[^a-z])`, 'i').test(h[0]) ? 0 : h[0].toLowerCase().includes(w) ? 1 : 2), 0) : 0, i])
+    .sort((x, y) => x[1] - y[1] || x[2] - y[2]).map(x => x[0]).slice(0, words.length ? 18 : 6); // titles with the exact word come first
   if (/^[a-z’' ]{2,30}$/i.test(q.trim())) out.push([`Practise the word “${q.trim().toLowerCase()}”`, 'Word', `#/practice/word/${encodeURIComponent(q.trim().toLowerCase())}`]);
   return out;
 }
@@ -81,7 +91,7 @@ function drawHits() {
 function openSearch() { if (S.busy || $('dialog[open]')) return; $('#search-q').value = ''; sel = 0; hits = find(''); drawHits(); $('#search').showModal(); }
 function initSearch() {
   const mac = /Mac|iPhone|iPad/.test(navigator.platform), d = $('#search');
-  $('#open-search').innerHTML = `${icon('search')}<span>Search lessons, units and videos</span><kbd>${mac ? '⌘' : 'Ctrl '}K</kbd>`;
+  $('#open-search').innerHTML = `${icon('search')}<span>Search lessons, speakers and videos</span><kbd>${mac ? '⌘' : 'Ctrl '}K</kbd>`;
   $('#open-search').onclick = openSearch;
   $('#search-q').oninput = e => { hits = find(e.target.value); sel = 0; drawHits(); };
   d.onclick = e => { if (e.target === d || e.target.closest('.hit')) d.close(); };
@@ -99,7 +109,6 @@ async function boot() {
   await loadState();
   initStudio();
   initProgram();
-  $('#gear').innerHTML = icon('settings');
   initDrillEditor(() => route(true));
   initSearch();
   booted = true;

@@ -1,6 +1,6 @@
 // Give a talk in three steps: watch the demo, practise it (with a camera or a film you already have), then see your gaps.
 import { $, $$, esc, icon, uid, fmtAgo, toast, cancelled } from '../util.js';
-import { QUICK, talkById, lessonById } from '../catalog.js';
+import { QUICKS, PROMPTS, talkById, lessonById } from '../catalog.js';
 import { S, settings, setSetting, changed, takesFor, removeTakes, restoreTakes } from '../state.js';
 import { Store, Prefs } from '../store.js';
 import { openMic, record } from '../recorder.js';
@@ -19,9 +19,11 @@ import { DAYS, today } from '../program.js';
 export let title = 'Talk';
 let talk = null, phase = 'idle', rec = null, speech = null, cam = null, camOn = false, shown = null, topic = Math.floor(Math.random() * 1e6), prep = 0, mediaUrl = null, step = 'watch', tracker = null, zero = 0, study = null;
 const key = () => 'talk:' + talk.id;
+let kind = 'Anything';
+const topicNow = () => { const l = PROMPTS[kind] || QUICKS; return l[topic % l.length]; };
 function getTalk(id) {
   if (id !== 'quick') return talkById(id);
-  return { id: 'quick', title: 'Quick talk', secs: [45, 90], prompt: QUICK[topic % QUICK.length], frame: ['Your answer', 'The reason', 'One example', 'Your answer again'], tip: 'You get 20 seconds to think. Pick your last line first, then work back from it.' };
+  return { id: 'quick', title: 'Quick talk', secs: [45, 90], prompt: topicNow(), frame: ['Your answer', 'The reason', 'One example', 'Your answer again'], tip: 'You get 20 seconds to think. Pick your last line first, then work back from it.' };
 }
 export function leave() {
   phase = 'idle';
@@ -73,12 +75,12 @@ const STEPS = [['watch', 'Watch the demo'], ['practise', 'Practise it'], ['gaps'
 export function render(el, [id = 'quick'], rerender, query) {
   leave();
   talk = getTalk(id);
-  if (!talk) { location.replace('#/skills/speaking'); return; }
+  if (!talk) { location.replace('#/skills/talks'); return; }
   title = talk.title;
   const from = lessonById(talk.lesson || query?.get('lesson')), day = !from && DAYS.find(d => d.talk === id && d.n === today()?.day.n), demo = hasDemo(id);
   shown = takesFor(key()).at(-1) || null;
-  el.innerHTML = `<header class="page-head"><div><a class="back" href="${from ? `#/learn/${from.id}` : day ? '#/home' : '#/skills/speaking'}">${icon('left')}${from ? (talk.lesson ? 'Lesson' : esc(from.title)) : day ? 'Today' : 'Public speaking'}</a><h1>${esc(talk.title)}</h1><p>${day?.challenge ? 'Challenge talk. ' : ''}${esc(talk.prompt)}</p></div>
-      ${id === 'quick' ? `<button class="btn" id="shuffle">${icon('shuffle')}Another topic</button>` : ''}</header>
+  el.innerHTML = `<header class="page-head"><div><a class="back" href="${from ? `#/learn/${from.id}` : day ? '#/home' : '#/skills/talks'}">${icon('left')}${from ? (talk.lesson ? 'Lesson' : esc(from.title)) : day ? 'Today' : 'Talks'}</a><h1>${esc(talk.title)}</h1><p>${day?.challenge ? 'Challenge talk. ' : ''}${esc(talk.prompt)}</p></div>
+      ${id === 'quick' ? `<div class="acts"><label class="sr" for="kind">Kind of topic</label><select id="kind">${['Anything', ...Object.keys(PROMPTS)].map(k => `<option ${k === kind ? 'selected' : ''}>${k}</option>`).join('')}</select><button class="btn" id="shuffle">${icon('shuffle')}Another topic</button></div>` : ''}</header>
     <nav class="stepper" aria-label="Steps">${STEPS.filter(s => demo || s[0] !== 'watch').map(([k, n], i) => `<button type="button" data-step="${k}"><span>${i + 1}</span>${n}</button>`).join('')}</nav>
     ${demo ? `<section id="s-watch" aria-label="Watch the demo"><div class="demo" id="demo"></div><div class="next-bar"><p>${talk.secs[0] >= 60 ? 'This is a short version. ' : ''}Watch once for the words and once for the hands. Then give your own version, in your own words.</p><button class="btn primary big" data-step="practise">${icon('mic')}Now you try</button></div></section>` : ''}
     <section id="s-practise" aria-label="Practise it"><div class="studio-grid"><div class="col">
@@ -112,6 +114,7 @@ export function render(el, [id = 'quick'], rerender, query) {
   $('#cam').onchange = e => setCam(e.target.checked);
   $('#t-file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) useFilm(f); };
   if ($('#shuffle')) $('#shuffle').onclick = () => { if (S.busy) return; topic++; Prefs.set('notes:quick', ''); rerender(); };
+  if ($('#kind')) $('#kind').onchange = e => { if (S.busy) { e.target.value = kind; return; } kind = e.target.value; Prefs.set('notes:quick', ''); rerender(); };
   $('#t-rec').onclick = press;
   $('#t-list').onclick = async e => {
     const o = e.target.closest('[data-open]')?.dataset.open, d = e.target.closest('[data-del]')?.dataset.del;
@@ -219,7 +222,7 @@ async function go() {
   }
 }
 const SKIP = { // measures that don't suit an exercise, such as flow where long silences are the point
-  'l-hold-silence': ['flow', 'pace', 'slow'], 'l-nerves': ['flow', 'pauses', 'slow'], 'l-before': ['flow', 'slow'], 'l-move': ['flow', 'sway'], 'l-audience': ['flow'], 'l-where-pause': ['flow'], question: ['flow'], number: ['flow'],
+  'l-hold-silence': ['flow', 'pace', 'slow'], 'l-nerves': ['flow', 'pauses', 'slow'], 'l-before': ['flow', 'slow'], 'l-move': ['flow', 'sway'], 'l-audience': ['flow'], 'l-where-pause': ['flow'], 'l-us-link': ['flow'], 'l-us-steps': ['flow'], question: ['flow'], number: ['flow'],
   'l-eyes': ['eyes'], 'l-microphone': ['eyes', 'view', 'hands', 'busy'], 'l-stance': ['view'], 'l-camera': ['view'],
 };
 // Everything the coach needs from one take. Also run on takes from before the coach existed.

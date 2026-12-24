@@ -11,6 +11,11 @@ export function openDrillEditor(d = null) {
   $('#dd-cue').value = d?.cue || '';
   $('#drill-dlg').showModal();
 }
+export async function saveScript({ title, lines, cue = '' }) {
+  const d = { id: 'd:' + uid(), kind: 'drill', skill: 'My script', createdAt: Date.now(), updatedAt: Date.now(), title, lines, cue };
+  await putItem(d);
+  location.hash = `#/practice/drill/${encodeURIComponent(d.id)}`;
+}
 export function initDrillEditor(reload) {
   $('#dd-cancel').onclick = () => $('#drill-dlg').close();
   $('#dd-ins').onclick = e => {

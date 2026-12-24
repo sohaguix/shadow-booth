@@ -1,12 +1,18 @@
 // Content provider. The hosted site reads the files in data/. When serve.py is running, the same calls also use its
 // API, which adds caption words, new uploads and search across every prepared video.
 import { DRILLS, UNITS as ACCENT, PATH, DRILL_VOICE } from '../data/content.js';
-import { COURSE, DAY_LESSONS } from '../data/course/index.js';
+import { COURSES as LIST, DAY_LESSONS } from '../data/course/index.js';
+import { TEACHERS, GREAT_TALKS } from '../data/speakers.js';
+import { PHRASES, PROMPTS } from '../data/phrases.js';
 import { WARMUPS, ARTICULATION, ARTICULATION_LEVELS, SPEAKING, SPEAKING_LEVELS, TALKS, PROGRAM, QUICK } from '../data/speaker.js';
 
 const LOCAL = ['127.0.0.1', 'localhost'].includes(location.hostname);
-export const SPEAKER = { american: 'Rachel’s English', vinh: 'Vinh Giang' };
-export const SHORT = { american: 'Rachel', vinh: 'Vinh' };
+const names = k => Object.fromEntries(Object.entries(TEACHERS).map(([id, t]) => [id, t[k]]));
+export const SPEAKER = names('name'), SHORT = names('short');
+const greatTalks = new Map(GREAT_TALKS.map(t => [t.id, t]));
+export const greatTalk = id => greatTalks.get(id);
+export const nameOf = v => greatTalk(v?.id)?.who || SPEAKER[v?.speaker] || v?.author || '';
+export const shortOf = v => greatTalk(v?.id)?.who || SHORT[v?.speaker] || 'The speaker';
 const videos = new Map(), lineCache = new Map();
 let clips = { american: {}, vinh: {} };
 export const catalog = { server: false };
@@ -41,7 +47,12 @@ export async function connectServer(onChange) {
 export const allVideos = () => [...videos.values()];
 export const getVideo = id => videos.get(id);
 export function addVideo(v) { videos.set(v.id, { topics: [], date: '', lines: 0, speaker: null, ...videos.get(v.id), ...v }); }
-export const lessonsFor = topic => allVideos().filter(v => v.speaker === 'american' && v.topics.includes(topic)).sort((a, b) => (b.lines > 0) - (a.lines > 0)).slice(0, 3);
+export const videosOf = speaker => allVideos().filter(v => v.speaker === speaker).sort((a, b) => (b.lines > 0) - (a.lines > 0));
+// Videos on one sound, from as many American teachers as possible.
+export function lessonsFor(topic) {
+  const seen = {}, turn = v => (seen[v.speaker] = (seen[v.speaker] || 0) + 1);
+  return allVideos().filter(v => TEACHERS[v.speaker]?.accent === 'American' && v.topics.includes(topic)).sort((a, b) => (b.lines > 0) - (a.lines > 0)).map(v => [turn(v), v]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(x => x[1]);
+}
 
 // → { status: ready | none | busy | tool, lines: [{start, end, text}], words: bool, pending: bool }
 export async function getLines(id, { fresh = false } = {}) {
@@ -70,7 +81,8 @@ export async function findClips(word, speaker) {
   return clips[speaker]?.[q] || [];
 }
 export const hasClip = (word, speaker) => !!clips[speaker]?.[word.toLowerCase().replace(/’/g, "'")];
-export { PATH, DRILL_VOICE, TALKS, PROGRAM, QUICK };
+export { PATH, DRILL_VOICE, TALKS, PROGRAM, TEACHERS, GREAT_TALKS, PHRASES, PROMPTS };
+export const QUICKS = [...QUICK, ...Object.values(PROMPTS).flat()];
 export const WARM = [ACCENT.find(u => u.id === 'art-warmup'), ...WARMUPS];
 WARM[0].sounds = true; // nonsense syllables, so there are no words to check
 export const TRACKS = [
@@ -78,20 +90,26 @@ export const TRACKS = [
   { id: 'articulation', name: 'Articulation', unit: 'Articulation unit', levels: ARTICULATION_LEVELS, intro: 'Train your lips, tongue and jaw so every word arrives.' },
   { id: 'speaking', name: 'Public speaking', unit: 'Speaking unit', levels: SPEAKING_LEVELS, intro: 'Voice, message, openings, closings and staying calm in the room.' },
 ];
-const byId = new Map([...ACCENT, ...ARTICULATION, ...SPEAKING, ...DRILLS, ...WARMUPS].map(u => [u.id, u]));
+const byId = new Map([...ACCENT, ...ARTICULATION, ...SPEAKING, ...DRILLS, ...WARMUPS, ...PHRASES.map(p => ({ id: 'ph-' + p.id, title: p.name, skill: 'Phrases', cue: p.cue, lines: p.lines }))].map(u => [u.id, u]));
 const places = new Map();
 for (const t of TRACKS) { t.order = t.levels.flatMap(l => l.units); for (const l of t.levels) for (const id of l.units) places.set(id, { track: t, level: l }); }
 export const placeOf = id => places.get(id) || null; // which track and level a unit belongs to
 export const unitById = id => (places.has(id) ? byId.get(id) : undefined);
 export const drillById = id => byId.get(id);
 export const UNITS = TRACKS.flatMap(t => t.order.map(id => byId.get(id)));
-export const MODULES = COURSE.modules.map((m, i) => ({ ...m, n: i + 1 }));
-export const LESSONS = MODULES.flatMap(m => m.lessons.map((l, i) => Object.assign(l, { module: m, n: i + 1 })));
-LESSONS.forEach((l, i) => { l.prev = LESSONS[i - 1]; l.next = LESSONS[i + 1]; });
+export const COURSES = LIST.map(c => {
+  const course = { ...c }, modules = c.modules.map((m, i) => ({ ...m, n: i + 1, course }));
+  const lessons = modules.flatMap(m => m.lessons.map((l, i) => Object.assign(l, { module: m, course, n: i + 1 })));
+  lessons.forEach((l, i) => { l.prev = lessons[i - 1]; l.next = lessons[i + 1]; });
+  return Object.assign(course, { modules, lessons });
+});
+export const CORE = COURSES[0]; // the one the 30-day plan teaches
+export const courseById = id => COURSES.find(c => c.id === id);
+export const LESSONS = COURSES.flatMap(c => c.lessons);
 const lessonIds = new Map(LESSONS.map(l => [l.id, l]));
 export const lessonById = id => lessonIds.get(id);
 export const lessonForUnit = id => LESSONS.find(l => l.do.drill === id);
-export { COURSE, DAY_LESSONS };
+export { DAY_LESSONS };
 // Exercises written for one lesson open on the talk screen, as "l-" and the lesson's id.
 const lessonTalks = new Map(LESSONS.filter(l => l.do.say).map(l => ['l-' + l.id, { ...l.do.say, id: 'l-' + l.id, title: l.title, lesson: l.id }]));
 export const talkById = id => lessonTalks.get(id) || TALKS.find(t => t.id === id);

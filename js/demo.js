@@ -3,6 +3,7 @@ import { SCRIPTS } from '../data/demos/scripts.js';
 import { $, $$, esc, icon, toast } from './util.js';
 import { mmss } from './scoring.js';
 import { Presenter } from './presenter.js';
+import { CAST, castOf } from '../data/cast.js';
 
 const FULL = new Set(['l-stance', 'l-move']), PLACE = { l: -330, c: 0, r: 330 };
 let info = null, stopNow = null, playing = null;
@@ -23,12 +24,12 @@ const say = t => esc(t).replace(/\*([^*]+)\*/g, '<b>$1</b>');
 
 export function mountDemo(el, id, { onEnd = () => {} } = {}) {
   stopDemo();
-  const rows = parseDemo(id), notes = rows.map((r, i) => ({ ...r, i })).filter(r => r.note), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  el.innerHTML = `<div class="demo-main"><div class="stage"><svg class="presenter" role="img" aria-label="A drawn speaker giving the demo talk"></svg><button type="button" class="stage-play" aria-label="Play the demo">${icon('play')}</button></div>
+  const who = castOf(id), C = CAST[who], rows = parseDemo(id), notes = rows.map((r, i) => ({ ...r, i })).filter(r => r.note), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.innerHTML = `<div class="demo-main"><div class="stage" style="background:${C.back}"><svg class="presenter" role="img" aria-label="${C.name}, a drawn speaker, giving the demo talk"></svg><button type="button" class="stage-play" aria-label="Play the demo">${icon('play')}</button></div>
       <p class="cap" id="cap"></p>
       <div class="demo-bar"><button type="button" class="btn icon" id="d-play" aria-label="Play">${icon('play')}</button><input type="range" id="d-seek" min="0" max="100" step="0.1" value="0" aria-label="Position in the demo"><span class="num small" id="d-time"></span><div class="seg" role="group" aria-label="Demo speed">${[0.75, 1].map(v => `<button type="button" data-rate="${v}" aria-pressed="${v === 1}">${v}×</button>`).join('')}</div></div></div>
-    <div class="demo-notes"><h2>What to notice</h2><ol>${notes.map(r => `<li><button type="button" data-i="${r.i}"><span>${esc(r.note)}</span></button></li>`).join('')}</ol></div>`;
-  const P = new Presenter($('.presenter', el), { full: FULL.has(id) }), audio = new Audio(), words = rows.map(r => { const w = r.text.split(/\s+/).filter(Boolean); let hot = false, at = 0; const len = r.text.replace(/\*/g, '').length || 1; return w.map(x => { const on = hot || x.startsWith('*'); hot = (x.match(/\*/g) || []).length === 1 ? !hot : hot; const a = at / len; at += x.replace(/\*/g, '').length + 1; return { on, a, b: at / len }; }); });
+    <div class="demo-notes"><p class="by"><b>${C.name}</b><span>${C.job}. ${C.style}${C.accent === 'American' ? '' : `, ${C.accent} accent`}.</span></p><h2>What to notice</h2><ol>${notes.map(r => `<li><button type="button" data-i="${r.i}"><span>${esc(r.note)}</span></button></li>`).join('')}</ol></div>`;
+  const P = new Presenter($('.presenter', el), { full: FULL.has(id), who }), audio = new Audio(), words = rows.map(r => { const w = r.text.split(/\s+/).filter(Boolean); let hot = false, at = 0; const len = r.text.replace(/\*/g, '').length || 1; return w.map(x => { const on = hot || x.startsWith('*'); hot = (x.match(/\*/g) || []).length === 1 ? !hot : hot; const a = at / len; at += x.replace(/\*/g, '').length + 1; return { on, a, b: at / len }; }); });
   playing = audio;
   let D = null, raf = 0, last = 0, row = -1, dead = false;
   audio.preload = 'none'; audio.src = `audio/demos/${id}.mp3`; audio.preservesPitch = true;

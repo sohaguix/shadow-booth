@@ -4,15 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shadow Booth</title>
-<meta name="description" content="A complete course and 30-day plan for clearer speech and confident talks: learn it, record it, get feedback.">
+<meta name="description" content="Eight courses, demos and a 30-day plan for clearer speech and confident talks. Learn it, record it, get feedback.">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#131C28">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap">
+<link rel="preload" href="fonts/schibsted-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
 <script>try{var t=JSON.parse(localStorage.getItem('sb:theme')||'"system"');if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
 </head>
@@ -28,7 +26,6 @@
     <header class="topbar">
       <button class="search-btn" id="open-search" type="button"></button>
       <span class="where" id="streak" title="One missed day in seven is a rest day and doesn’t end your streak"></span>
-      <a class="btn quiet icon gear" id="gear" href="#/settings" aria-label="Settings"></a>
     </header>
     <main id="main" tabindex="-1">
       <div id="view"></div>
@@ -102,7 +99,7 @@
 </div>
 <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
 
-<dialog id="search" aria-label="Search"><input class="input" id="search-q" type="search" placeholder="Find a lesson, unit, talk, video or word" aria-label="Search" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="hits"><div class="hits" id="hits" role="listbox"></div></dialog>
+<dialog id="search" aria-label="Search"><input class="input" id="search-q" type="search" placeholder="Find a course, lesson, speaker, video or word" aria-label="Search" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="hits"><div class="hits" id="hits" role="listbox"></div></dialog>
 <dialog id="confirm"></dialog>
 <dialog id="done" aria-labelledby="done-h"></dialog>
 <dialog id="drill-dlg" aria-labelledby="dd-h">

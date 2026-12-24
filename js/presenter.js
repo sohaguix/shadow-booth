@@ -1,5 +1,6 @@
-// The demo speaker: a drawn person who gestures, looks around, breathes in the pauses and moves their mouth to the voice.
+// The demo speakers: drawn people who gestures, looks around, breathes in the pauses and moves their mouth to the voice.
 import { clamp } from './util.js';
+import { CAST } from '../data/cast.js';
 
 // Where each hand goes, from the middle of the body: x, y, shape. y 318 is the waist, 208 the shoulders.
 const HOME = { l: [-15, 322, 'rest'], r: [15, 320, 'rest'] };
@@ -21,7 +22,23 @@ const FINGERS = { // each finger: angle from straight up, length
   palm: [[-58, 13], [-20, 21], [-2, 23], [16, 21], [34, 17]], stop: [[-62, 15], [-16, 23], [-3, 25], [10, 23], [23, 18]], side: [[-60, 14], [-12, 22], [-2, 23], [8, 22], [17, 18]],
   n1: [[-6, 27]], n2: [[-13, 26], [9, 27]], n3: [[-20, 25], [0, 28], [19, 25]], pinch: [[-34, 17], [-10, 19]], flat: [[-44, 12], [-10, 20], [0, 21], [10, 20], [20, 16]], down: [[-40, 12], [-9, 19], [1, 20], [11, 19], [21, 15]], none: [], point: [[0, 32]], rest: [[-30, 10], [-8, 14], [4, 15], [15, 13]], mic: [],
 };
-const n = v => v.toFixed(1);
+const n = v => v.toFixed(1), dots = (cls, list) => list.map(([x, y, q]) => `<circle class="${cls}" cx="${x}" cy="${y}" r="${q}"/>`).join('');
+// Hair has a back, drawn behind the neck, and a front, drawn over the face. f is how far the head has turned.
+const HAIR = {
+  long: { back: '<path class="p-hair" d="M148 122C142 66 176 50 202 50S260 68 253 124C252 150 262 176 250 192C232 204 168 204 150 192C138 176 150 150 148 122z"/>', front: f => `<path class="p-hair" d="M154 124C150 84 172 60 204 60S252 84 246 124C244 104 234 94 ${n(222 + f * 0.4)} 88C206 98 180 100 166 98C158 104 156 112 154 124z"/>` },
+  short: { back: '', front: f => `<path class="p-hair" d="M156 124C148 80 168 54 206 53C240 52 254 82 244 124C243 108 239 98 ${n(231 + f * 0.3)} 91C212 99 188 97 ${n(176 + f * 0.3)} 86C166 95 159 108 156 124z"/>` },
+  fade: { back: '', front: () => '<path class="p-hair" d="M158 112C153 80 174 61 200 61S247 80 242 112C240 98 234 90 225 87C208 83 192 83 175 87C166 90 160 98 158 112z"/>' },
+  bun: { back: '<circle class="p-hair" cx="203" cy="47" r="21"/><path class="p-hair" d="M153 126C147 78 174 57 201 57S255 78 247 126C248 142 244 152 238 158H164C156 152 152 142 153 126z"/>', front: f => `<path class="p-hair" d="M156 124C150 82 174 60 201 60S252 82 244 124C240 106 228 94 ${n(204 + f * 0.6)} 80C180 94 162 106 156 124z"/>` },
+  curls: { back: dots('p-hair', [[156, 112, 14], [158, 92, 17], [170, 74, 18], [189, 63, 19], [210, 61, 19], [230, 70, 18], [243, 88, 17], [246, 110, 14]]), front: () => dots('p-hair', [[165, 93, 10], [177, 84, 12], [194, 80, 12], [211, 80, 12], [226, 86, 11], [237, 96, 9]]) },
+  bob: { back: '<path class="p-hair" d="M149 122C143 66 176 51 202 51S260 67 253 122C254 146 258 160 250 171C232 178 168 178 152 171C143 160 148 146 149 122z"/>', front: f => `<path class="p-hair" d="M153 132C146 84 170 58 206 58S255 86 247 132C245 110 240 98 ${n(228 + f * 0.4)} 84C214 100 176 104 160 110C156 116 154 124 153 132z"/>` },
+  scarf: { back: '<path class="p-hair" d="M145 126C139 70 172 45 200 45S261 70 255 126C257 160 262 184 268 206C240 226 160 226 132 206C138 184 143 160 145 126z"/>', front: f => `<path class="p-hair" fill-rule="evenodd" d="M150 128C145 76 172 54 200 54S255 76 250 128C250 172 232 200 200 200S150 172 150 128zM${n(165 + f * 0.5)} 126C${n(165 + f * 0.5)} 100 180 88 ${n(200 + f * 0.5)} 88S${n(235 + f * 0.5)} 100 ${n(235 + f * 0.5)} 126C${n(235 + f * 0.5)} 156 220 181 ${n(200 + f * 0.5)} 181S${n(165 + f * 0.5)} 156 ${n(165 + f * 0.5)} 126z"/><path class="p-fold" d="M156 96C166 74 182 64 206 62"/>`, over: '<path class="p-hair" d="M148 160H252L264 210Q204 246 136 210z"/><path class="p-fold" d="M150 205Q198 232 246 196"/>' },
+};
+const WEAR = { // drawn over the top; y is how far the neckline has risen
+  crew: () => '', shirt: y => `<path class="p-inner" d="M176 ${n(193 - y)}L200 ${n(214 - y)}L186 ${n(228 - y)}L168 ${n(200 - y)}zM224 ${n(193 - y)}L200 ${n(214 - y)}L214 ${n(228 - y)}L232 ${n(200 - y)}z"/><path class="p-seam" d="M200 ${n(214 - y)}V400"/>`,
+  blazer: y => `<path class="p-inner" d="M177 ${n(194 - y)}Q200 ${n(220 - y)} 223 ${n(194 - y)}L204 330H196z"/><path class="p-lapel" d="M174 ${n(194 - y)}L160 ${n(204 - y)}L166 ${n(248 - y)}L198 332L176 ${n(214 - y)}zM226 ${n(194 - y)}L240 ${n(204 - y)}L234 ${n(248 - y)}L202 332L224 ${n(214 - y)}z"/>`,
+  hoodie: y => `<path class="p-hood" d="M172 ${n(190 - y)}Q158 ${n(206 - y)} 170 ${n(220 - y)}Q200 ${n(240 - y)} 230 ${n(220 - y)}Q242 ${n(206 - y)} 228 ${n(190 - y)}Q200 ${n(222 - y)} 172 ${n(190 - y)}z"/><path class="p-cord" d="M190 ${n(226 - y)}v26M210 ${n(226 - y)}v22"/>`,
+};
+const paint = c => `--p-skin:${c.skin};--p-shade:${c.shade};--p-hair:${c.tint};--p-fold:${c.fold || c.tint};--p-inner:${c.inner || c.edge};`, cloth = c => `--p-top:${c.top};--p-edge:${c.edge};`;
 function hand(x, y, shape, angle, side) { // drawn pointing up, then turned
   if (shape === 'none') return '';
   const fold = /^n\d|mic|point/.test(shape), f = FINGERS[shape].map(([d, len]) => { const a = (d * side * Math.PI) / 180; return `<path d="M${n(Math.sin(a) * 6)} ${n(-Math.cos(a) * 6)}L${n(Math.sin(a) * len)} ${n(-Math.cos(a) * len)}"/>`; }).join('');
@@ -30,8 +47,9 @@ function hand(x, y, shape, angle, side) { // drawn pointing up, then turned
 const ANGLE = { none: () => 0, point: s => 78 * s, palm: s => 58 * s, side: s => 0 * s, down: s => 150 * s, rest: s => -62 * s, flat: s => -70 * s, pinch: s => -38 * s, stop: () => 0, mic: () => -6, n1: () => 0, n2: () => 0, n3: () => 0 };
 
 export class Presenter {
-  constructor(svg, { full = false } = {}) {
-    this.svg = svg; this.full = full;
+  constructor(svg, { full = false, who = 'maya' } = {}) {
+    this.svg = svg; this.full = full; this.who = CAST[who] || CAST.maya;
+    svg.setAttribute('style', paint(this.who) + cloth(this.who));
     this.s = { l: [...HOME.l], r: [...HOME.r], x: 0, look: 0, eye: 0, dip: 0, tilt: 0, brow: 0, smile: 0.4, open: 0, wide: 0.5, lift: 0, walk: 0 };
     this.t = 0; this.blink = 2;
     svg.setAttribute('viewBox', full ? '-440 40 1280 800' : '-52 32 504 315');
@@ -64,6 +82,7 @@ export class Presenter {
     return `<path class="p-sleeve-edge" d="${path}"/><path class="p-sleeve" d="${path}"/>${shape === 'none' ? '' : `<path class="p-wrist" d="M${n(cuff[0] + Math.cos(a) * 4)} ${n(cuff[1] + Math.sin(a) * 4)}L${n(wx)} ${n(wy)}"/>`}${hand(wx, wy, shape, ANGLE[shape](side) + wave, side)}`;
   }
   draw(still) {
+    const W = this.who, hair = HAIR[W.hair];
     const s = this.s, idle = still ? 0 : 1, br = Math.sin(this.t * 1.7) * 1.2 * idle, up = s.lift * (this.belly ? 0 : 2.4) + br + (this.raise || 0), sy = 212 - up, belly = this.belly ? s.lift * 9 : 0;
     const f = s.look * 11, hx = s.look * 5 + Math.sin(this.t * 0.8) * 1.4 * idle, hy = -up * 0.7 + (s.nodv || 0) * 4 + s.dip * 5, eye = s.eye * 4.2, ey = s.dip * 4, lid = this.blink < 0 ? 0.1 : 1 - s.dip * 0.45;
     const o = s.open * 13, w = 13 + s.wide * 5 + s.smile * 4 - s.open * 3, c = s.smile * 5, my = 163 + s.dip * 3, mx = 200 + f;
@@ -73,27 +92,28 @@ export class Presenter {
     const cross = this.cross ? 1 : 0, step = Math.sin(this.t * 8) * 26 * s.walk, leg = side => { const k = step * side, a = 24 * side; return `<path class="p-leg" d="M${a} 420Q${n(a + k * 0.4)} 560 ${n(a * (cross ? -0.7 : 1.25) + k)} ${n(724 - Math.max(0, k) * 0.25)}"/><path class="p-shoe" d="M${n(a * (cross ? -0.7 : 1.25) + k - 6)} ${n(738 - Math.max(0, k) * 0.25)}h${22 * side}"/>`; };
     this.svg.innerHTML = `${this.full ? `<path class="p-floor" d="M-440 700H840V840H-440z"/><ellipse class="p-shadow" cx="${n(200 + s.x)}" cy="748" rx="92" ry="12"/>` : ''}<g transform="translate(${n(s.x)} 0)">
       ${this.full ? `<g transform="translate(200 0)">${leg(-1)}${leg(1)}</g>` : ''}
-      <path class="p-hair" d="M148 122C142 66 176 50 202 50S260 68 253 124C252 150 262 176 250 192C232 204 168 204 150 192C138 176 150 150 148 122z" transform="translate(${n(hx * 0.8)} ${n(hy)})"/>
+      <g transform="translate(${n(hx * 0.8)} ${n(hy)})">${hair.back}</g>
       <path class="p-neck" d="M182 162h36v34q0 18-18 18t-18-18z"/><path class="p-neck-shade" d="M182 178q18 16 36 0v10q-18 14-36 0z"/>
       <path class="p-top" d="M${n(200 - 24)} ${n(194 - up * 0.6)}Q160 ${n(200 - up)} 142 ${n(204 - up)}Q130 212 ${n(136 - belly * 0.4)} 290Q${n(134 - belly)} 340 138 ${this.full ? 440 : 400}H262Q${n(266 + belly)} 340 ${n(264 + belly * 0.4)} 290Q270 212 258 ${n(204 - up)}Q240 ${n(200 - up)} 224 ${n(194 - up * 0.6)}Q200 ${n(222 - up)} 176 ${n(194 - up * 0.6)}z"/>
-      <path class="p-collar" d="M176 ${n(194 - up * 0.6)}Q200 ${n(222 - up)} 224 ${n(194 - up * 0.6)}"/>
+      ${W.wear === 'crew' ? `<path class="p-collar" d="M176 ${n(194 - up * 0.6)}Q200 ${n(222 - up)} 224 ${n(194 - up * 0.6)}"/>` : WEAR[W.wear](up * 0.6)}${hair.over || ''}
       <g transform="translate(200 0)">${this.arm(-1, s.l, sy)}${this.arm(1, s.r, sy)}</g>
       <g transform="translate(${n(hx)} ${n(hy)}) rotate(${n(s.tilt)} 200 170)">
-        <ellipse class="p-ear" cx="${n(158 - f * 0.3)}" cy="134" rx="7" ry="11"/><ellipse class="p-ear" cx="${n(242 - f * 0.3)}" cy="134" rx="7" ry="11"/>
+        ${W.hair === 'scarf' ? '' : `<ellipse class="p-ear" cx="${n(158 - f * 0.3)}" cy="134" rx="7" ry="11"/><ellipse class="p-ear" cx="${n(242 - f * 0.3)}" cy="134" rx="7" ry="11"/>`}
         <path class="p-face" d="M158 116C158 82 178 72 200 72S242 82 242 116C242 152 226 186 200 186S158 152 158 116z"/>
         <ellipse class="p-cheek" cx="${n(174 + f * 0.8)}" cy="147" rx="9" ry="6"/><ellipse class="p-cheek" cx="${n(226 + f * 0.8)}" cy="147" rx="9" ry="6"/>
-        ${eyeAt(182, 0.85)}${eyeAt(218, 0.85)}<path class="p-nose" d="M${n(200 + f * 1.1)} 132q${n(3 + s.look * 3)} 9 -1 13q-3 1 -5 0"/>${mouth}
-        <path class="p-hair" d="M154 124C150 84 172 60 204 60S252 84 246 124C244 104 234 94 ${n(222 + f * 0.4)} 88C206 98 180 100 166 98C158 104 156 112 154 124z"/>
+        ${eyeAt(182, 0.85)}${eyeAt(218, 0.85)}<path class="p-nose" d="M${n(200 + f * 1.1)} 132q${n(3 + s.look * 3)} 9 -1 13q-3 1 -5 0"/>${W.beard ? `<path class="p-beard" fill-rule="evenodd" transform="translate(${n(f * 0.55)} 0)" d="M159 134C161 170 180 188 200 188S239 170 241 134C236 148 229 153 217 152C206 148 194 148 183 152C171 153 164 148 159 134zM${n(181 + f * 0.45)} ${n(my)}a19 10 0 1 0 38 0a19 10 0 1 0 -38 0z"/>` : ''}${mouth}
+        ${hair.front(f)}${W.glasses ? `<path class="p-glasses" d="M${n(182 + f * 0.85 - 13)} ${n(128)}a13 12 0 1 0 26 0a13 12 0 1 0 -26 0M${n(218 + f * 0.85 - 13)} ${n(128)}a13 12 0 1 0 26 0a13 12 0 1 0 -26 0M${n(195 + f * 0.85)} 126q5 -4 10 0"/>` : ''}
       </g></g>`;
   }
 }
 
 // One still picture of a pose, for lessons and lists. box is the part of the drawing to show.
-export function portrait(pose, { box = '-14 40 428 312', cls = '', extra = '', ...now } = {}) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), P = new Presenter(svg, { full: /^(stand|slouch)$/.test(pose) }), q = POSES[pose] || HOME;
+export function portrait(pose, { box = '-14 40 428 312', cls = '', extra = '', who = 'maya', ...now } = {}) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), P = new Presenter(svg, { full: /^(stand|slouch)$/.test(pose), who }), q = POSES[pose] || HOME;
   P.blink = 9; P.raise = q.raise || 0; P.cross = q.cross;
   for (let i = 0; i < 3; i++) P.step({ pose, look: 'c', x: 0, level: 0, silent: true, ...now }, 0, true);
   svg.setAttribute('viewBox', box);
+  svg.setAttribute('style', paint(P.who) + (/\bno\b/.test(cls) ? '' : cloth(P.who)));
   svg.setAttribute('class', `presenter still ${cls}`);
   svg.setAttribute('aria-hidden', 'true');
   svg.querySelectorAll('.p-floor').forEach(f => f.remove());
@@ -101,3 +121,6 @@ export function portrait(pose, { box = '-14 40 428 312', cls = '', extra = '', .
   if (q.lean) svg.querySelector('g').setAttribute('transform', `rotate(${q.lean} 200 740)`);
   return svg.outerHTML;
 }
+// A presenter on their own coloured backdrop, for cards and covers.
+export const scene = (who, pose = 'open', o = {}) => `<span class="scene" style="background:${CAST[who].back}">${portrait(pose, { who, box: '-20 18 440 348', ...o })}</span>`;
+export const face = who => `<span class="face" style="background:${CAST[who].back}">${portrait('home', { who, box: '130 40 140 160' })}</span>`;

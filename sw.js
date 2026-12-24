@@ -1,5 +1,5 @@
 // Lets the booth open offline. Always tries the network first, so a new release shows up on the next load.
-const CACHE = 'shadow-booth-v5';
+const CACHE = 'shadow-booth-v6';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('shadow-booth-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

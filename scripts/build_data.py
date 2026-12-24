@@ -52,7 +52,9 @@ def main():
             row = add(v["videoId"], title=v["title"], speaker="american" if channel == "rachel" else "vinh", duration=v.get("duration"))
             if topic not in row["topics"]:
                 row["topics"].append(topic)
-    dump(os.path.join(ROOT, "data", "videos.json"), [v for v in videos.values() if v["title"]])
+    path = os.path.join(ROOT, "data", "videos.json")  # keep the teachers and talks that add_video.py added
+    others = [v for v in json.load(open(path, encoding="utf-8")) if v["speaker"] not in ("american", "vinh", None)] if os.path.exists(path) else []
+    dump(path, [v for v in videos.values() if v["title"]] + others)
 
     words = set()
     for block in re.findall(r"words: \[(.*?)\]", content, re.S):

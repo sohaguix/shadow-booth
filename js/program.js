@@ -3,8 +3,8 @@
 import { $, esc, icon, dayStart, plural, toast } from './util.js';
 import { Prefs } from './store.js';
 import { S, settings, onChange, pathProgress, unitStatus, streak, takesOn, takesFor } from './state.js';
-import { TRACKS, WARM, PROGRAM, LESSONS, DAY_LESSONS, unitById, placeOf, talkById, lessonById } from './catalog.js';
-import { lessonRead, lessonDone } from './course.js';
+import { TRACKS, WARM, PROGRAM, LESSONS, COURSES, CORE, DAY_LESSONS, unitById, placeOf, talkById, lessonById } from './catalog.js';
+import { lessonRead, lessonDone, courseDone, nextLesson } from './course.js';
 import { takeScore, SOLID_SCORE } from './scoring.js';
 import { linkFor } from './studio.js';
 
@@ -84,7 +84,7 @@ export function milestones() {
     ['day', 'Day one', 'Finish the first day of the plan', days, 1], ['week', 'First week', 'Finish 5 days of the plan', days, 5],
     ['target', 'Ten on target', `Score ${SOLID_SCORE} or more ten times`, S.takes.filter(t => takeScore(t) >= SOLID_SCORE).length, 10], ['clean', 'Clean minute', 'Talk for 45 seconds with no fillers counted', clean ? 1 : 0, 1],
     ['streak7', 'Seven days', 'Practise seven days running', run, 7], ['solid', 'Ten solid units', 'Make ten units solid', solidUnits(), 10],
-    ['lessons', 'Good student', 'Finish ten lessons', lessonsDone(), 10], ['course', 'Whole course', `Finish all ${LESSONS.length} lessons`, lessonsDone(), LESSONS.length],
+    ['lessons', 'Good student', 'Finish ten lessons', lessonsDone(), 10], ['course', 'Whole course', `Finish all ${CORE.lessons.length} lessons of ${CORE.name}`, courseDone(), CORE.lessons.length], ['special', 'Specialist', 'Finish any other course', COURSES.slice(1).some(c => !nextLesson(c)) ? 1 : 0, 1],
     ['half', 'Halfway', 'Finish 15 days of the plan', days, 15], ['talks', 'Ten talks', 'Give ten talks', talks.length, 10],
     ['long', 'Three-minute speaker', 'Give a talk of two and a half minutes or more', talks.some(t => t.talk.dur >= 150) ? 1 : 0, 1], ['full', 'Thirty days', 'Finish the whole plan', days, 30],
   ].map(([id, title, how, value, target]) => ({ id, title, how, value: Math.min(value, target), target, got: value >= target || !!settings.earned?.[id] }));

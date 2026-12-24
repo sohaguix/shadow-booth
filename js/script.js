@@ -33,5 +33,6 @@ export function renderScript(text) {
     .replace(/\|\|/g, '<span class="pz" title="Long pause">‖</span>')
     .replace(/\|/g, '<span class="pz" title="Short pause">|</span>')
     .replace(/↗/g, '<span class="pitch" title="Pitch rises">↗</span>')
-    .replace(/↘/g, '<span class="pitch" title="Pitch falls">↘</span>');
+    .replace(/↘/g, '<span class="pitch" title="Pitch falls">↘</span>')
+    .replace(/ (<span class="(?:pz|pitch)")/g, '\u00a0$1'); // a mark never starts a line
 }
