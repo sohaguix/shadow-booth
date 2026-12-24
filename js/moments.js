@@ -44,10 +44,14 @@ export function mountMoments(el, list, { start = 0, onPick = () => {}, onPlay = 
   const calm = () => { clearTimeout(slow); clearTimeout(late); $('.real-slow', el)?.remove(); };
   const cover = () => { calm(); yt?.destroy?.(); yt = null; ready = false; clearInterval(tick); stage.innerHTML = `${poster(now.video, TALL.has(now.video))}<button type="button" class="stage-play" data-do="play" aria-label="Play: ${esc(now.name)}">${icon('play')}</button>`; };
   const fail = text => { calm(); yt?.destroy?.(); yt = null; ready = false; clearInterval(tick); stage.innerHTML = `<div class="player-msg"><strong>${text}</strong><a href="${watchUrl(now)}" target="_blank" rel="noopener">Watch it on YouTube</a></div>`; };
+  // Playing for sure: take the picture away. YouTube's own signal can come late, so the clock counts too.
+  const show = () => { calm(); stage.classList.add('on'); };
   function watch() {
     clearInterval(tick);
+    let was = null;
     tick = setInterval(() => {
       const t = yt?.getCurrentTime?.();
+      if (ready && t != null) { if (yt.getPlayerState() === 1 || (was != null && t > was && t - was < 1)) show(); was = t; }
       if (!ready || t == null || Date.now() < held) return;
       if (t >= now.to || (t > now.to - 0.08 && yt.getPlayerState() === 0) || (yt.getPlayerState() === 0 && t > now.from)) { held = Date.now() + 700; if (repeat) { yt.seekTo(now.from, true); yt.playVideo(); } else { yt.pauseVideo(); yt.seekTo(now.from, true); } }
     }, 60);
@@ -64,9 +68,9 @@ export function mountMoments(el, list, { start = 0, onPick = () => {}, onPlay = 
     yt = new window.YT.Player($('.real-yt > div', stage), {
       width: '100%', height: '100%', videoId: now.video, playerVars: { playsinline: 1, rel: 0, autoplay: 1, iv_load_policy: 3, start: Math.floor(now.from), origin: location.origin },
       events: {
-        onReady: () => { if (dead) return; ready = true; slow = setTimeout(() => stage.classList.add('on'), 4000); // blocked from starting by itself: show YouTube's own play button
+        onReady: () => { if (dead) return; ready = true; slow = setTimeout(() => stage.classList.add('on'), 1500); // blocked from starting by itself: show YouTube's own play button
           late = setTimeout(() => $('.real-bar', el).insertAdjacentHTML('beforebegin', `<p class="real-slow">Not playing? <a href="${watchUrl(now)}" target="_blank" rel="noopener">Watch it on YouTube</a>.</p>`), 12000); stage.querySelector('iframe')?.setAttribute('title', 'YouTube player'); held = Date.now() + 900; yt.seekTo(now.from, true); yt.setPlaybackRate(rate); yt.playVideo(); watch(); },
-        onStateChange: e => { if (e.data === 1) { calm(); stage.classList.add('on'); yt.setPlaybackRate(rate); } },
+        onStateChange: e => { if (e.data === 1) { show(); yt.setPlaybackRate(rate); } },
         onError: e => fail([101, 150, 153].includes(e.data) ? 'This video can’t play inside other sites.' : 'YouTube couldn’t play this video.'),
       },
     });
