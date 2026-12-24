@@ -1,5 +1,5 @@
 // The courses. The first one, on public speaking, is also what the 30-day plan teaches. The others are in work.js and life.js.
-// A course is { id, name, title, goal, who, pose, modules }: `who` is a presenter from data/cast.js, and a module is { name, goal, lessons }.
+// A course is { id, name, title, goal, who, pose, modules }: `who` sets the colour (data/cast.js), and a module is { name, goal, lessons }.
 //
 // To add a lesson, copy one in any of these files. Its fields:
 //   id, title    the id is used in links and saved progress, so don't change it later
@@ -16,9 +16,23 @@ import a from './a.js';
 import b from './b.js';
 import { interviews, pitches, meetings } from './work.js';
 import { stories, conversation, camera, american } from './life.js';
+import { gestures, voice } from './body.js';
+import { clear, sounds } from './sounds.js';
+import { confidence, onspot, persuasion } from './mind.js';
+import { warmth, occasions, everyday } from './people.js';
 
 const core = { id: 'speaking', name: 'Public speaking', title: 'Become a better public speaker', goal: 'Voice, pauses, structure, body language and nerves, from the first breath to the last question.', who: 'maya', pose: 'open', modules: [...a, ...b] };
-export const COURSES = [core, { ...interviews, pose: 'offer' }, { ...pitches, pose: 'up' }, { ...meetings, pose: 'left' }, { ...stories, pose: 'heart' }, { ...conversation, pose: 'compare' }, { ...camera, pose: 'wave' }, { ...american, pose: 'one' }];
+// The groups on the Courses page, in order. The first course stands on its own.
+export const COURSE_GROUPS = [
+  ['voice', 'Voice and body', 'How you sound and how you look while you speak.'],
+  ['english', 'Clear, natural English', 'Sounds, endings and the music of American speech.'],
+  ['message', 'Message and nerve', 'What to say, and how to stay steady while you say it.'],
+  ['people', 'With people', 'Conversations, occasions and everyday life.'],
+  ['work', 'At work', 'Interviews, meetings, pitches and the camera.'],
+];
+const in_ = (group, list) => list.map(([c, pose]) => ({ ...c, group, pose: pose || c.pose }));
+export const COURSES = [{ ...core, group: 'core' }, ...in_('voice', [[gestures], [voice]]), ...in_('english', [[clear], [sounds], [american, 'one']]), ...in_('message', [[confidence], [onspot], [stories, 'heart'], [persuasion]]),
+  ...in_('people', [[conversation, 'compare'], [warmth], [occasions], [everyday]]), ...in_('work', [[interviews, 'offer'], [pitches, 'up'], [meetings, 'left'], [camera, 'wave']])];
 
 // The lesson for each day of the 30-day plan. It matches that day's drill or talk.
 export const DAY_LESSONS = [

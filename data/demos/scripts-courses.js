@@ -44,9 +44,9 @@ home | | 3 | Three seconds of silence. Nothing is added.`,
 one | What’s the hardest part of this job in the first three *months*? | 1.4 | About the work. Then room for the answer.
 two@l | You said the team is *new*. What would you want it to do first? | 1.4 | It picks up something they said.
 three | And a year from now, what would make you say this went *well*? | 1.2 | The voice falls on “what” questions.`,
-  'l-iv-video': `wave | Good morning. It’s nice to *meet* you. | .8 | Eyes on the lens, and a smile before the first word.
+  'l-iv-video': `wave | Good morning. It’s nice to *meet* you. | .8 | Eyes on the lens, and a smile you can hear.
 home | I’m a *nurse*, and I train other nurses. | .7 | A little more melody than in the room.
-offer | Last year I taught *sixty* people to use a new system. | .6 | Hands inside the picture.
+offer | Last year I taught *sixty* people to use a new system. | .6 | Keep your hands inside the picture.
 open | Now I’d like to help *build* systems like that. | .6 |
 home | So this job caught my *eye*. | 1.2 | A long pause at the end, because the sound may be late.`,
 
@@ -58,7 +58,7 @@ open | I’ll show you the cost, the risk and what I’d *do*. | .7 | What’s c
   'l-pt-answer': `home | We should stop printing the *catalogue*. | .9 | The answer comes first.
 one | One. It costs us forty thousand a *year*. | .7 | The strongest reason leads.
 two | Two. Most people throw it straight in the *bin*. | .7 |
-three | Three. The ones who love it would pay for a *better* one. | .9 | Fingers count, so nobody gets lost.
+three | Three. The ones who love it would pay for a *better* one. | .9 | Count on your fingers, so nobody gets lost.
 open | So let’s print *less*, and print it *well*. | .8 | The answer again, in new words.`,
   'l-pt-oneslide': `home | People leave us in the first *week*. | 1.4 | The point, as a sentence. Then time to look.
 left@l | This line is everyone who joined in *March*. | .6 | Now the slide has a job.
@@ -73,13 +73,13 @@ two | In our test, two bakeries threw away *half* as much. | .8 | One proof.
 offer | I’d like to try it in *ten* shops. Could you introduce us to one? | 1 | One small, clear thing to ask for.`,
   'l-pt-chart': `home | Each bar is one *month*. | .7 | What it shows.
 right@r | Look at *June*. | 1.3 | Where to look. Then quiet, while they look.
-up | It’s twice as high as *May*. | .7 | The hand draws the shape.
+up | It’s twice as high as *May*. | .7 | Draw the shape with your hand.
 offer | That’s the month we started answering the *phone* on Saturdays. | .8 |
 open | So people wanted to buy. They just couldn’t *reach* us. | .8 | What it means. Only you can add this.`,
   'l-pt-handover': `home | So that’s the *cost*: about the price of one new desk. | .8 | It ends on the point, not on “that’s me”.
 open | You’re probably asking what that *buys*. | .6 | The question the next person will answer.
-left@l | Ana ran the test, and she has the *answer*. | 1 | A name, a reason and a look.
-look@l | | 1 | Then stillness. All eyes are on Ana.`,
+left@l | Ana ran the test, and she has the *answer*. | 1 | A name and a reason. Look at them as you say it.
+look@l | | 1 | Then stay still, so all eyes go to Ana.`,
   'l-pt-qa': `look | | 1 | Listening to the very end.
 home | How do we know it will *work*? | .8 | The question again, shorter.
 one | Because it already *has*, in two shops. | .8 | One clear line first.
@@ -97,7 +97,7 @@ home | What would you like to *know*? | .9 |`,
 one | Today we’re choosing a *supplier*. That’s all. | .8 | One decision.
 home | We’ll finish at half *past*. | .7 | People relax when they know the end.
 offer@l | Ana, what did you *find*? | 1 | A name, then a question. The meeting is moving.`,
-  'l-mt-interrupt': `stop | Sam, can I add one thing on the *price*? | .8 | The name first. A raised hand, a breath.
+  'l-mt-interrupt': `stop | Sam, can I add one thing on the *price*? | .8 | The name first. Raise a hand, and breathe.
 home | If we sign before June, it stays the *same* for two years. | .8 | One point.
 offer@l | Sorry, Sam. You were talking about the *dates*. | .8 | And the floor goes back.`,
   'l-mt-ramble': `home | Thanks, that *helps*. | .6 | Warm, and right after a breath.
@@ -118,7 +118,7 @@ heart | What would make that *easier*? | 1 | It ends with a question, and with h
   'l-mt-no': `home | I can’t take this on *this* week. | .8 | The no is in the first sentence.
 small | I promised the team the *launch*. | .7 | One reason.
 offer | I could look at it on *Monday*, | .5 | Another way.
-open | or Ana may have time *today*. | .8 | Friendly face, falling tone, nothing more.`,
+open | or Ana may have time *today*. | .8 | A friendly tone that falls, and nothing more.`,
   'l-mt-badnews': `home | I have some difficult *news*. | .9 | A short warning. No long road.
 down | We’re closing the project at the end of *June*. | 2.4 | One plain sentence. Then silence, for them.
 home | Everyone keeps their *job*. | .9 | The thing they’re most afraid of comes first.
@@ -150,9 +150,9 @@ down | It was getting dark, and I had no *phone*. | .7 | Straight to the trouble
 small | Then I heard a *bell*. | 1.2 |
 offer | I followed it for an *hour*. | .8 |
 heart | It was a cow. But she was going *home*. | .9 | The ending. Twenty seconds in all.`,
-  'l-st-voices': `home | On my first day, I dropped a whole tray of *glasses*. | .8 | The narrator looks at us.
-left@l | My boss looked at the floor and said: “How *many*?” | .8 | The boss looks one way.
-right@r | I said: “*All* of them.” | 1 | The new waiter looks the other way.
+  'l-st-voices': `home | On my first day, I dropped a whole tray of *glasses*. | .8 | The storyteller’s own voice. Face the audience.
+left@l | My boss looked at the floor and said: “How *many*?” | .8 | For the boss, turn one way.
+right@r | I said: “*All* of them.” | 1 | For the new waiter, turn the other way.
 left@l | And he said: “Good. Now you *can’t* do it again.” | .9 | His own words. No funny voice.
 home | I worked there for *six* years. | .8 | Back to the middle.`,
   'l-st-senses': `home | My grandmother’s kitchen was *tiny*. | .7 | Where we are.
@@ -161,7 +161,7 @@ breathe | And there was the smell of burnt *sugar*. | 1.1 | One smell, and time 
 heart | When I smell it today, I’m six years *old*. | .9 | You were there for a moment.`,
   'l-st-turn': `home | For a year, I wrote to a customer who never *answered*. | .7 |
 offer | Every month, one short *letter*. | .6 |
-one | Then a parcel came. I *opened* it. | 2.2 | Two seconds. Hands still, eyes up.
+one | Then a parcel came. I *opened* it. | 2.2 | Two seconds. Keep your hands still and your eyes up.
 small | It was all my letters, in a *frame*. | 1.1 | Lower, and slower.
 heart | She’d hung them in her *shop*. | .9 |`,
   'l-st-point': `home | We once lost a big order, because two of us thought the *other* one had called. | .8 | The scene and the trouble, in one line.
@@ -173,7 +173,7 @@ home | Now I write one name next to every *task*. | 1 | The point. One sentence,
   // ---------------------------------------------------------------- conversation
   'l-cv-start': `look@l | | .8 | Noticing first.
 offer@l | That’s the longest coffee queue I’ve ever *seen*. | .7 | Something you can both see.
-heart | I’m starting to think the coffee must be *amazing*. | .7 | A thought of your own, with a smile.
+heart | I’m starting to think the coffee must be *amazing*. | .7 | A thought of your own, with a smile in the voice.
 open@l | Have you had *one* yet? | 1 | An easy question.`,
   'l-cv-answer': `home | I’m good! I finally fixed my *bike*. How are you? | .9 | A detail they can ask about.
 offer | I keep the computers running in a *hospital*. What do you do? | .9 | Not “I’m in IT”.
@@ -206,16 +206,16 @@ offer@l | I’m off to say hello to an old *friend*. | .6 | True, and not an exc
 wave | Good luck with the *garden*! | .9 | A falling end. Then really go.`,
 
   // ---------------------------------------------------------------- on camera
-  'l-cm-setup': `wave | Hi. I’m Grace, and this is a *test*. | .7 | Hands in the picture, a little space above the head.
+  'l-cm-setup': `wave | Hi. I’m Grace, and this is a *test*. | .7 | Hands in the picture, a little space above your head.
 offer | I’m in my bedroom, because the curtains make it *quiet*. | .7 | Soft rooms sound better.
-right@r | The window is in *front* of me, not behind. | .7 | Light on the face.
+right@r | The window is in *front* of me, not behind. | .7 | Light on your face.
 home | Tomorrow, I’ll talk about *sleep*. | .8 | Short, then listen back with headphones.`,
   'l-cm-lens': `home | You know when you send a message, and then you read it *again*, | .5 | “You”, not “everyone”.
 small | and again, looking for the *mistake*? | .8 | One friend, across a table.
 offer | Try this. Read it out *loud*, once. | .8 | Whole sentences to the lens.
 heart | Your ear will catch it before your *eye* does. | .9 |`,
-  'l-cm-energy': `home | This is my normal voice. It *feels* fine. | 1 | It looks a little tired on screen.
-breathe | | 1.2 | A breath. Shoulders loose.
+  'l-cm-energy': `home | This is my normal voice. It *feels* fine. | 1 | This much energy sounds tired on a call.
+breathe | | 1.2 | Take a breath. Let your shoulders drop.
 big | And *this* is the same person, with the lights on! | .8 | More melody, eyebrows and hands. Not more volume.
 open | It feels like too *much*, | .5 |
 heart | and on camera, it looks just *right*. | .9 |`,
@@ -228,12 +228,12 @@ two | *Light*. If you can’t read a book there, it’s too dark. | .8 | The nex
 three | And *patience*. | .6 |
 heart | A new leaf can take a *month*. Leave it alone. | .9 | No lines of text, so the eyes stay still.`,
   'l-cm-takes': `home | This week I learned to make *bread*. | .7 |
-offer | The first one was as hard as a, as a | 2 | A slip. Mouth closed, eyes on the lens. No “sorry”.
+offer | The first one was as hard as a, as a | 2 | A slip. Close your mouth, look at the lens. No “sorry”.
 offer | The first one was as hard as a *brick*. | .8 | The whole sentence again. Easy to cut.
 heart | The second one lasted *four* minutes. | .8 |`,
   'l-cm-end': `home | So your voice gets tired because you never *stop*. | .8 | The point again, in new words.
 one | Tonight, read one page aloud, and breathe at every full *stop*. | .8 | One action, for today.
-heart | Tomorrow morning, you’ll *hear* the difference. | 2 | What they get. Then stillness, and a smile.`,
+heart | Tomorrow morning, you’ll *hear* the difference. | 2 | What they get. Then stay still, and smile.`,
 
   // ---------------------------------------------------------------- natural American speech
   'l-us-flap': `one | Water. Better. City. A *lot* of. | .8 | One quick tap in each. It sounds like a D.

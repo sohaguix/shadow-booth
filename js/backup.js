@@ -12,7 +12,7 @@ function toBlob(url) {
   return new Blob([Uint8Array.from(atob(m[2]), c => c.charCodeAt(0))], { type: m[1] });
 }
 export async function exportAll(withAudio) {
-  const parts = [`{"app":"shadow-booth","version":1,"exportedAt":${Date.now()},"settings":${JSON.stringify(Object.fromEntries(KEYS.map(k => [k, settings[k]])))},"program":${JSON.stringify(settings.program || null)},"earned":${JSON.stringify(settings.earned || {})},"lessons":${JSON.stringify(settings.lessons || {})},"items":${JSON.stringify(S.items.filter(i => i.source !== 'file'))},"takes":[`];
+  const parts = [`{"app":"shadow-booth","version":1,"exportedAt":${Date.now()},"settings":${JSON.stringify(Object.fromEntries(KEYS.map(k => [k, settings[k]])))},"program":${JSON.stringify(settings.program || null)},"earned":${JSON.stringify(settings.earned || {})},"lessons":${JSON.stringify(settings.lessons || {})},"steps":${JSON.stringify(Prefs.get('skill-steps', {}))},"items":${JSON.stringify(S.items.filter(i => i.source !== 'file'))},"takes":[`];
   for (let i = 0; i < S.takes.length; i++) { // one take at a time, so long histories don't fill memory
     const { blob, video, track, ...rest } = S.takes[i]; // film is too big for a backup file
     parts.push((i ? ',' : '') + JSON.stringify({ ...rest, audio: withAudio && blob ? await toData(blob) : null }));
@@ -39,6 +39,9 @@ export async function importAll(file) {
   const P = cleanProgram(data.program), count = p => Object.values(p?.days || {}).filter(d => d.at).length;
   if (P && (!settings.program || count(P) > count(settings.program))) Prefs.set('program', P);
   Prefs.set('lessons', { ...cleanLessons(data.lessons), ...settings.lessons });
+  const steps = {};
+  for (const [id, l] of Object.entries(data.steps || {})) if (/^[a-z-]{1,20}$/.test(id) && Array.isArray(l)) steps[id] = [0, 1, 2].map(i => l[i] === true);
+  Prefs.set('skill-steps', { ...steps, ...Prefs.get('skill-steps', {}) });
   await loadState();
   changed('all');
   return { takes, items, bad };

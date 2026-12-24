@@ -2,8 +2,8 @@
 import { $, $$, esc, icon, fmtLength, fmtDay, plural, toast, uid, confirmBox } from '../util.js';
 import { allVideos, addVideo, getVideo, nameOf, TEACHERS, PHRASES, lessonById } from '../catalog.js';
 import { TEMPLATES } from '../../data/templates.js';
-import { CAST } from '../../data/cast.js';
-import { scene } from '../presenter.js';
+import { photo } from '../pictures.js';
+import { TEMPLATE_PICS } from '../../data/pictures.js';
 import { paper, thumb } from '../cards.js';
 import { renderScript } from '../script.js';
 import { canSpeak, hear, hush } from '../hear.js';
@@ -58,7 +58,7 @@ const drillRows = list => `<div class="rows">${list.map(d => { const t = takesFo
 
 // ---------------------------------------------------------------- templates and phrases
 const fill = (t, v) => t.lines.map(l => l.replace(/\{(\w+)\}/g, (_, k) => v[k]).replace(/([.?!])([.?])/g, '$1').replace(/^([a-z])/, c => c.toUpperCase()));
-const templates = () => `<div class="grid-c">${TEMPLATES.map(t => `<a class="course" href="#/library/templates/${t.id}">${scene(t.who, 'one')}<span class="c-body"><span class="t">${esc(t.name)}</span><span class="s">${esc(t.use)}</span></span></a>`).join('')}</div>`;
+const templates = () => `<div class="grid-c">${TEMPLATES.map((t, i) => `<a class="course" href="#/library/templates/${t.id}">${photo(TEMPLATE_PICS[i % TEMPLATE_PICS.length])}<span class="c-body"><span class="t">${esc(t.name)}</span><span class="s">${esc(t.use)}</span></span></a>`).join('')}</div>`;
 function template(el, t) {
   title = t.name;
   const box = ([k, label, eg]) => `<div class="field"><label for="f-${k}">${esc(label)}</label><textarea id="f-${k}" name="${k}" rows="${eg.length > 44 ? 2 : 1}" maxlength="220" placeholder="${esc(eg)}"></textarea></div>`;

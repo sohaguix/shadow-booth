@@ -56,7 +56,6 @@ export const interviews = { id: 'interviews', name: 'Interviews', title: 'Speak 
       do: say('“Do you have any questions for us?” Ask three, with a pause after each one.', ['The work', 'The team', 'What success looks like'], 'Let the voice fall at the end of “what” and “how” questions.', ['You paused after each question', 'None of them could be answered by the website'], { secs: [20, 45] }), vids: ['XeJ03dDGlCk'] },
     { id: 'iv-video', title: 'The video interview', key: 'Look at the lens when you speak, and at the face when you listen.',
       why: ['On a screen your energy drops, and small delays make people talk over each other. A little more melody and slightly longer pauses fix both.', 'Notes are allowed. Reading them out isn’t.'],
-      fig: ['camera', 'Light in front of you, camera at eye level'],
       how: ['Test the sound, light and link the day before.', 'Put three key words next to the lens, not a script.', 'Wait a full second after they finish, for the delay.', 'Nod while you listen, so they can see it.'],
       quiz: ['Why wait a full second before you answer online?', ['It looks clever', 'The sound may be delayed', 'It saves data'], 1, 'With a delay, a quick answer cuts off their last word.'],
       do: say('Film your “tell me about yourself” answer as if on a video call.', ['Look at the lens', 'Now, before, next', 'A smile at the end'], 'Put a sticker next to the lens, and talk to it.', ['Your eyes were on the lens for most of it', 'Your head and shoulders were in the picture'], { film: 1 }) },

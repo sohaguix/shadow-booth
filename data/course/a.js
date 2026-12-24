@@ -39,7 +39,6 @@ export default [
   { name: 'Breath and voice', goal: 'A fuller voice that carries, without straining your throat.', lessons: [
     { id: 'breathe-low', title: 'Breathe low', key: 'Let your belly move and keep your shoulders still.',
       why: ['Your voice runs on air. When you’re nervous you take small breaths high in the chest, so the voice gets thin and you run out halfway through a sentence.', 'A low breath gives you more air and a steadier tone, and it’s one of the quickest ways to feel calmer.'],
-      fig: ['breath'],
       how: ['Put one hand on your chest and one on your belly.', 'Breathe in through your nose. The lower hand should move out. The upper one should hardly move.', 'Breathe out on a long “sss” and keep it even. Aim for 15 seconds.', 'Now say a sentence on that same steady air.'],
       swap: [['A big gulp that lifts your shoulders', 'A quiet breath that widens your waist'], ['Talking until the air has gone', 'A new breath at each full stop']],
       quiz: ['You take a good, low breath. What moves most?', ['Your shoulders', 'Your upper chest', 'Your belly and lower ribs'], 2, 'Raised shoulders are a sign of a high, shallow breath, and they also tighten your throat.'],

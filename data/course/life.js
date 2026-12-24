@@ -117,7 +117,6 @@ export const camera = { id: 'on-camera', name: 'On camera', title: 'Speak on cam
   { name: 'Look and sound right', goal: 'The set-up, the lens and your energy.', lessons: [
     { id: 'cm-setup', title: 'Set up in five minutes', key: 'Light in front, lens at eye level, soft things around you.',
       why: ['People forgive an ordinary picture. They leave when the sound is bad.', 'A quiet room with curtains or a carpet does more than an expensive microphone in an empty kitchen.'],
-      fig: ['camera', 'Light in front of you, camera at eye level'],
       how: ['Face a window or a lamp.', 'Raise the camera until the lens is level with your eyes.', 'Leave a little space above your head, and keep your hands in the picture.', 'Record ten seconds and listen with headphones.'],
       quiz: ['What should you fix first?', ['The sound', 'The background', 'Your clothes'], 0, 'If people have to work to hear you, nothing else counts.'],
       do: say('Record a test: who you are, where you are and what you’ll talk about.', ['Your name', 'Where you are', 'Your topic'], 'Watch it back once with the sound off, and once without the picture.', ['Your hands were in the picture', 'Every word was easy to hear'], { film: 1, secs: [15, 30] }) },

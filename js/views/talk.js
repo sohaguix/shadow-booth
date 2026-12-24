@@ -11,6 +11,7 @@ import { takeScore, grade, mmss } from '../scoring.js';
 import { stopAll } from '../player.js';
 import { follow, studyFilm } from '../body.js';
 import { SKILLS, coach, coachScore, gapsOf, voiceReadings, bodyReadings } from '../coach.js';
+import { mountMoments, momentsFor, stopMoments, pauseMoments } from '../moments.js';
 import { hasDemo, mountDemo, stopDemo, pauseDemo, demoStats } from '../demo.js';
 import { showFeedback } from '../feedback.js';
 import { checkOn, renderAsk, slim } from '../studio.js';
@@ -35,6 +36,7 @@ export function leave() {
   S.busy = false;
   stopAll();
   stopDemo();
+  stopMoments();
   stopCam();
   dropUrl();
 }
@@ -77,12 +79,12 @@ export function render(el, [id = 'quick'], rerender, query) {
   talk = getTalk(id);
   if (!talk) { location.replace('#/skills/talks'); return; }
   title = talk.title;
-  const from = lessonById(talk.lesson || query?.get('lesson')), day = !from && DAYS.find(d => d.talk === id && d.n === today()?.day.n), demo = hasDemo(id);
+  const from = lessonById(talk.lesson || query?.get('lesson')), day = !from && DAYS.find(d => d.talk === id && d.n === today()?.day.n), demo = hasDemo(id), real = momentsFor(id);
   shown = takesFor(key()).at(-1) || null;
   el.innerHTML = `<header class="page-head"><div><a class="back" href="${from ? `#/learn/${from.id}` : day ? '#/home' : '#/skills/talks'}">${icon('left')}${from ? (talk.lesson ? 'Lesson' : esc(from.title)) : day ? 'Today' : 'Talks'}</a><h1>${esc(talk.title)}</h1><p>${day?.challenge ? 'Challenge talk. ' : ''}${esc(talk.prompt)}</p></div>
       ${id === 'quick' ? `<div class="acts"><label class="sr" for="kind">Kind of topic</label><select id="kind">${['Anything', ...Object.keys(PROMPTS)].map(k => `<option ${k === kind ? 'selected' : ''}>${k}</option>`).join('')}</select><button class="btn" id="shuffle">${icon('shuffle')}Another topic</button></div>` : ''}</header>
     <nav class="stepper" aria-label="Steps">${STEPS.filter(s => demo || s[0] !== 'watch').map(([k, n], i) => `<button type="button" data-step="${k}"><span>${i + 1}</span>${n}</button>`).join('')}</nav>
-    ${demo ? `<section id="s-watch" aria-label="Watch the demo"><div class="demo" id="demo"></div><div class="next-bar"><p>${talk.secs[0] >= 60 ? 'This is a short version. ' : ''}Watch once for the words and once for the hands. Then give your own version, in your own words.</p><button class="btn primary big" data-step="practise">${icon('mic')}Now you try</button></div></section>` : ''}
+    ${demo ? `<section id="s-watch" aria-label="Watch and listen">${real.length ? `<h2 class="group-h">Watch a real speaker</h2><div id="real"></div><h2 class="group-h section">Hear an example</h2>` : ''}<div class="demo" id="demo"></div><div class="next-bar"><p>${talk.secs[0] >= 60 ? 'This is a short version. ' : ''}Listen once for the words and once for the pauses. Then give your own version, in your own words.</p><button class="btn primary big" data-step="practise">${icon('mic')}Now you try</button></div></section>` : ''}
     <section id="s-practise" aria-label="Practise it"><div class="studio-grid"><div class="col">
       <div class="notice focus" id="focus" hidden></div>
       <section class="block" aria-labelledby="shape-h"><h2 id="shape-h">A shape to follow</h2><ol class="shape">${talk.frame.map(f => `<li>${esc(f)}</li>`).join('')}</ol></section>
@@ -106,6 +108,7 @@ export function render(el, [id = 'quick'], rerender, query) {
   $('#t-min').style.left = `${(talk.secs[0] / (talk.secs[1] + 30)) * 100}%`;
   renderAsk($('#talk-ask'));
   if (demo) mountDemo($('#demo'), id);
+  if (demo && real.length) mountMoments($('#real'), real, { heading: 'h3' });
   list();
   goStep(demo && !shown ? 'watch' : 'practise');
   el.onclick = e => { const b = e.target.closest('[data-step]'); if (b && !b.disabled && !S.busy) { goStep(b.dataset.step); scrollTo({ top: 0 }); } };
@@ -134,7 +137,7 @@ function goStep(to) {
   step = to;
   for (const [k] of STEPS) { const s = $('#s-' + k); if (s) s.hidden = k !== to; }
   $$('.stepper [data-step]').forEach(b => { if (b.dataset.step === to) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); b.disabled = b.dataset.step === 'gaps' && !shown; });
-  if (to !== 'watch') pauseDemo();
+  if (to !== 'watch') { pauseDemo(); pauseMoments(); }
   if (to === 'watch' || to === 'gaps') { stopCam(); if ($('#mirror')) { $('#mirror').hidden = true; $('#frame').hidden = true; } }
   if (to === 'practise') { dropUrl(); $('#t-review').innerHTML = ''; focusNote(); if (camOn && !cam) setCam(true); }
   if (to === 'gaps') review();

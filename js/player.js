@@ -17,7 +17,7 @@ export const Player = {
   rate(r) { if (this.kind === 'yt') this.yt?.setPlaybackRate?.(r); else if (this.media) { el.preservesPitch = true; el.playbackRate = r; } },
 };
 let api = null;
-function loadApi() {
+export function loadApi() {
   if (window.YT?.Player) return Promise.resolve();
   api ||= new Promise((res, rej) => {
     window.onYouTubeIframeAPIReady = res;

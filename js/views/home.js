@@ -3,20 +3,19 @@ import { $, esc, icon, daysBack, plural } from '../util.js';
 import { settings, takesOn, weakWords } from '../state.js';
 import { lessonById, COURSES, LESSONS, GREAT_TALKS, getVideo } from '../catalog.js';
 import { lessonRead, nextLesson, openCourse, courseStarted } from '../course.js';
-import { scene } from '../presenter.js';
+import { photo } from '../pictures.js';
+import { LINEUP, DAILY } from '../../data/pictures.js';
+import { MOMENTS_REAL } from '../../data/moments.js';
 import { castOf } from '../../data/cast.js';
-import { SCRIPTS } from '../../data/demos/scripts.js';
 import { paper, courseCard, talkCard } from '../cards.js';
 import { DAYS, FOCUS, MINUTES, startProgram, goAhead, today, rank, dayDone } from '../program.js';
 
 export const title = 'Today';
 export const wordButtons = list => `<div class="words">${list.map(w => `<a class="btn" href="#/practice/word/${encodeURIComponent(w.word)}">${esc(w.word)}${w.heard ? ` <small>heard “${esc(w.heard)}”</small>` : ''}</a>`).join('')}</div>`;
 
-const LINE = [['daniel', 'open'], ['priya', 'one'], ['maya', 'wave'], ['kofi', 'heart'], ['amina', 'compare'], ['leo', 'up'], ['grace', 'offer']];
-const POSES = ['open', 'one', 'offer', 'heart', 'compare', 'up', 'wave'];
 export function setup(el, rerender) {
-  el.innerHTML = `<form id="setup" class="setup"><header><h1>Become a clear, confident speaker</h1><p>${LESSONS.length} lessons, ${Object.keys(SCRIPTS).length} demos and feedback on your own voice and body language. Start with a 30-day plan: a few short tasks each day.</p>
-      <div class="lineup" aria-hidden="true">${LINE.map(([w, p]) => scene(w, p)).join('')}</div></header>
+  el.innerHTML = `<form id="setup" class="setup"><header><h1>Become a clear, confident speaker</h1><p>Watch real speakers, copy them, and get feedback on your own voice and body language. ${LESSONS.length} lessons, ${MOMENTS_REAL.length} moments to copy, and a 30-day plan with a few short tasks each day.</p>
+      <div class="lineup">${LINEUP.map(p => photo(p)).join('')}</div></header>
     <fieldset><legend>What do you want to work on?</legend><div class="choices">${Object.entries(FOCUS).map(([k, [t, s]], i) => `<label class="choice"><input type="radio" name="focus" value="${k}" ${i === 0 ? 'checked' : ''}><span><b>${t}</b><span>${s}</span></span></label>`).join('')}</div></fieldset>
     <fieldset><legend>How much time do you have each day?</legend><div class="choices three">${MINUTES.map(m => `<label class="choice"><input type="radio" name="minutes" value="${m}" ${m === 20 ? 'checked' : ''}><span><b>${m} minutes</b><span>${{ 10: '3 tasks', 20: 'A lesson and 4 tasks', 30: 'A lesson and 6 tasks' }[m]}</span></span></label>`).join('')}</div></fieldset>
     <div class="acts"><button class="btn primary big">Start day 1</button><a class="btn quiet" href="#/learn">Browse the courses first</a></div></form>`;
@@ -36,7 +35,7 @@ export function render(el, _, rerender) {
         <p>Day ${day.n} of 30. Week ${day.week}: ${esc(day.weekName)}</p><h1>${over ? (finished ? 'You finished all 30 days' : 'That’s today done') : esc(day.title)}</h1>
         <p class="lead">${finished ? 'Keep your voice in shape with a quick talk each day, and hear how far you’ve come.' : closed ? `Day ${T.next.n} is unlocked: ${esc(T.next.title)}. It will be here tomorrow, or start it now.` : `${n ? 'Next' : 'First'}: ${esc(next.title)}, ${next.min} min`}</p>
         <div class="acts">${over ? `${finished ? '<a class="btn primary big" href="#/progress">Hear then and now</a>' : `<button class="btn primary big" id="ahead">Start day ${T.next.n}</button>`}<a class="btn big" href="#/talk/quick">${icon('mic')}Quick talk</a>` : `<a class="btn primary big" href="${esc(next.href)}">${icon(next.key === 'learn' ? 'learn' : 'mic')}${n ? 'Continue' : 'Start'}</a>`}</div>
-        <ol class="days" aria-label="Week ${day.week}">${week.map(d => { const ok = dayDone(d.n), now = d.n === day.n; return `<li class="${ok ? 'ok' : now ? 'now' : ''}"><span>${ok ? icon('check') : d.challenge ? icon('flag') : now ? d.n : icon('lock')}</span><span class="sr">Day ${d.n}, ${ok ? 'done' : now ? 'today' : 'locked'}</span></li>`; }).join('')}</ol></div>${scene(who, POSES[day.n % POSES.length])}</header>
+        <ol class="days" aria-label="Week ${day.week}">${week.map(d => { const ok = dayDone(d.n), now = d.n === day.n; return `<li class="${ok ? 'ok' : now ? 'now' : ''}"><span>${ok ? icon('check') : d.challenge ? icon('flag') : now ? d.n : icon('lock')}</span><span class="sr">Day ${d.n}, ${ok ? 'done' : now ? 'today' : 'locked'}</span></li>`; }).join('')}</ol></div>${photo(DAILY[day.n % DAILY.length], { big: true })}</header>
     <div class="two"><section class="tasks" aria-labelledby="tasks-h"><div class="section-h"><h2 id="tasks-h">${over ? 'What you did' : 'Today’s tasks'}</h2><span class="small muted">${over ? '<a href="#/plan">See the plan</a>' : `${n} of ${tasks.length} done. About ${left} min left`}</span></div>
         <ol class="rows">${tasks.map((t, i) => `<li class="${t.done ? 'done' : ''}"><a class="row ${t === next && !over ? 'is-next' : ''}" href="${esc(t.href)}"><span class="step-n">${t.done ? icon('check') : i + 1}</span><span><span class="t">${esc(t.title)}</span><span class="s">${t.label}</span></span><span class="small muted">${t.done ? 'Again' : `${t.min} min`}</span></a></li>`).join('')}</ol>
       ${over || day.n === 30 ? '' : `<p class="unlock">${icon('lock')}Finish these to unlock day ${day.n + 1}: ${esc(DAYS[day.n].title)}</p>`}

@@ -1,18 +1,19 @@
 // The courses: a catalogue, a page for each course and each lesson, and a printable checklist.
 import { $, $$, esc, icon, toast } from '../util.js';
 import { COURSES, LESSONS, courseById, lessonById, drillById, talkById, getVideo, nameOf } from '../catalog.js';
-import { SOURCES } from '../../data/course/index.js';
+import { SOURCES, COURSE_GROUPS } from '../../data/course/index.js';
 import { lessonState, lessonDone, lessonRead, markRead, practised, practiceLink, nextLesson, moduleDone, courseDone, courseStarted, courseMinutes, openCourse, readMinutes } from '../course.js';
 import { renderScript } from '../script.js';
 import { figure } from '../figures.js';
-import { scene, face } from '../presenter.js';
-import { CAST, castOf } from '../../data/cast.js';
+import { photo, mini } from '../pictures.js';
+import { COURSE_PICS } from '../../data/pictures.js';
+import { mountMoments, momentsFor, stopMoments } from '../moments.js';
 import { paper, courseCard, videoCard } from '../cards.js';
 import { hasDemo } from '../demo.js';
 import { HEAR, canSpeak, hear, hush } from '../hear.js';
 
 export let title = 'Courses';
-export const leave = () => hush();
+export const leave = () => { hush(); stopMoments(); };
 const dot = (l, n) => `<span class="unit-n">${lessonDone(l) ? icon('check') : n}</span>`;
 const STATE = { solid: 'Done', started: l => (lessonRead(l.id) ? 'Read. Practice left' : 'Practised. Question left'), new: '' };
 const stateText = l => { const s = STATE[lessonState(l)]; return typeof s === 'function' ? s(l) : s; };
@@ -21,16 +22,17 @@ const stateText = l => { const s = STATE[lessonState(l)]; return typeof s === 'f
 function catalogue(el) {
   title = 'Courses';
   const open = openCourse(), next = open && nextLesson(open), [first, ...rest] = COURSES;
-  el.innerHTML = `<header class="page-head"><div><h1>Courses</h1><p>${LESSONS.length} short lessons. Read one, answer a question, watch the demo, then record your own.</p></div></header>
-    ${next ? `<a class="resume" href="#/learn/${next.id}" style="${paper(open.who)}">${face(open.who)}<span><span class="small">Continue ${esc(open.name)}</span><b>${esc(next.title)}</b></span><span class="btn primary">Continue</span></a>` : ''}
-    <div class="grid-c three">${courseCard(first, true)}${rest.map(c => courseCard(c)).join('')}</div>`;
+  el.innerHTML = `<header class="page-head"><div><h1>Courses</h1><p>${LESSONS.length} short lessons. Read one, watch a real speaker, then record your own.</p></div></header>
+    ${next ? `<a class="resume" href="#/learn/${next.id}" style="${paper(open.who)}">${mini(COURSE_PICS[open.id][0])}<span><span class="small">Continue ${esc(open.name)}</span><b>${esc(next.title)}</b></span><span class="btn primary">Continue</span></a>` : ''}
+    <div class="grid-c three solo">${courseCard(first, true)}</div>
+    ${COURSE_GROUPS.map(([k, name, goal]) => `<section class="section" aria-labelledby="g-${k}"><h2 id="g-${k}">${name}</h2><p class="muted group-p">${goal}</p><div class="grid-c ${rest.filter(c => c.group === k).length % 3 ? 'four' : 'three'}">${rest.filter(c => c.group === k).map(c => courseCard(c)).join('')}</div></section>`).join('')}`;
 }
 function overview(el, c) {
   title = c.title;
   const done = courseDone(c), next = nextLesson(c), openAt = next?.module.n || 1, begun = courseStarted(c), all = c.lessons.length;
-  el.innerHTML = `<a class="back" href="#/learn">${icon('left')}Courses</a><header class="cover" style="${paper(c.who)}"><div><h1>${esc(c.title)}</h1><p class="lead">${esc(c.goal)}</p><p>${all} lessons in ${c.modules.length} modules, about ${courseMinutes(c)} min of reading. Demos by ${CAST[c.who].name}${c === COURSES[0] ? ' and friends' : ''}.</p>
+  el.innerHTML = `<a class="back" href="#/learn">${icon('left')}Courses</a><header class="cover" style="${paper(c.who)}"><div><h1>${esc(c.title)}</h1><p class="lead">${esc(c.goal)}</p><p>${all} lessons in ${c.modules.length} modules, about ${courseMinutes(c)} min of reading.</p>
         <div class="acts">${next ? `<a class="btn primary big" href="#/learn/${next.id}">${begun ? 'Continue' : 'Start the course'}</a>` : '<a class="btn primary big" href="#/talk/full">Give your talk</a>'}<a class="btn big" href="#/learn/checklist/${c.id}">${icon('print')}Checklist</a></div>
-        ${begun ? `<p class="cover-bar"><span class="bar" aria-hidden="true"><i style="width:${(done / all) * 100}%"></i></span>${next ? `${done} of ${all} lessons done` : 'Course finished'}</p>` : ''}</div>${scene(c.who, c.pose)}</header>
+        ${begun ? `<p class="cover-bar"><span class="bar" aria-hidden="true"><i style="width:${(done / all) * 100}%"></i></span>${next ? `${done} of ${all} lessons done` : 'Course finished'}</p>` : ''}</div>${photo(COURSE_PICS[c.id], { big: true })}</header>
     <div class="modules">${c.modules.map(m => { const n = moduleDone(m), full = n === m.lessons.length; return `<details class="module" ${m.n === openAt || c.modules.length < 3 ? 'open' : ''}><summary><span class="mod-n ${full ? 'ok' : ''}">${full ? icon('check') : m.n}</span><span><b>${esc(m.name)}</b><span>${esc(m.goal)}</span></span><span class="small muted num">${n} of ${m.lessons.length}</span>${icon('right', 'chev')}</summary>
       <ol class="rows units">${m.lessons.map(l => `<li data-state="${lessonState(l)}"><a class="row ${l === next ? 'is-next' : ''}" href="#/learn/${l.id}">${dot(l, l.n)}<span><span class="t">${esc(l.title)}</span><span class="s">${stateText(l) || esc(l.key)}</span></span><span class="small muted">${readMinutes(l)} min</span></a></li>`).join('')}</ol></details>`; }).join('')}</div>`;
 }
@@ -50,28 +52,30 @@ function shuffled(l) {
   return list;
 }
 function practiceCard(l) {
-  const d = l.do.drill && drillById(l.do.drill), t = !d && talkById(l.do.talk || 'l-' + l.id), ok = practised(l), who = t && hasDemo(t.id) ? castOf(t.id) : null;
-  return `<div class="do ${who ? 'has-pic' : ''}">${who ? `<a class="do-pic" href="${practiceLink(l)}" tabindex="-1" aria-hidden="true">${scene(who, 'open', { silent: false, level: 0.5 })}<span class="who-play">${icon('play')}</span></a>` : ''}<div><p class="small muted">${d ? 'Drill' : t.film ? 'Filmed exercise' : 'Short talk'}${who ? `. Demo by ${CAST[who].name}` : ''}</p><h3>${esc(d ? d.title : l.do.say ? 'Try it yourself' : t.title)}</h3><p>${esc(d ? d.cue : t.prompt)}</p>${ok ? `<p class="verdict ok">${icon('check')}Recorded</p>` : ''}</div><a class="btn ${ok ? '' : 'primary'}" href="${practiceLink(l)}">${icon(ok || d ? 'mic' : 'play')}${ok ? 'Practise again' : d ? 'Practise' : 'Watch the demo'}</a></div>`;
+  const d = l.do.drill && drillById(l.do.drill), t = !d && talkById(l.do.talk || 'l-' + l.id), ok = practised(l), demo = t && hasDemo(t.id);
+  return `<div class="do"><div><p class="small muted">${d ? 'Drill' : t.film ? 'Filmed exercise' : 'Short talk'}</p><h3>${esc(d ? d.title : l.do.say ? 'Try it yourself' : t.title)}</h3><p>${esc(d ? d.cue : t.prompt)}</p>${ok ? `<p class="verdict ok">${icon('check')}Recorded</p>` : ''}</div><a class="btn ${ok ? '' : 'primary'}" href="${practiceLink(l)}">${icon(ok || !demo ? 'mic' : 'sound')}${ok ? 'Practise again' : demo ? 'Hear one, then try it' : 'Practise'}</a></div>`;
 }
 function outline(l) {
   return `<ol>${l.module.lessons.map(x => `<li data-state="${lessonState(x)}"><a href="#/learn/${x.id}" ${x === l ? 'aria-current="page"' : ''}>${dot(x, x.n)}<span>${esc(x.title)}</span></a></li>`).join('')}</ol>`;
 }
 function lesson(el, l) {
   title = l.title;
-  const m = l.module, opts = shuffled(l), read = lessonRead(l.id), vids = (l.vids || []).map(getVideo).filter(Boolean), src = (l.src || []).map(s => SOURCES[s]);
+  const m = l.module, opts = shuffled(l), read = lessonRead(l.id), vids = (l.vids || []).map(getVideo).filter(Boolean), src = (l.src || []).map(s => SOURCES[s]), real = momentsFor('l-' + l.id, 3);
   el.innerHTML = `<div class="lesson"><aside class="outline" aria-label="Lessons in this module"><a class="back" href="#/learn/course/${l.course.id}">${icon('left')}${esc(l.course.name)}</a><h2>${m.n}. ${esc(m.name)}</h2><p class="small muted">${moduleDone(m)} of ${m.lessons.length} done</p>${outline(l)}</aside>
     <article><a class="back only-m" href="#/learn/course/${l.course.id}">${icon('left')}${esc(l.course.name)}</a><p class="small muted">Module ${m.n}, lesson ${l.n} of ${m.lessons.length}. ${readMinutes(l)} min</p><h1>${esc(l.title)}</h1><p class="key">${esc(l.key)}</p>
       <section><h2>Why it matters</h2>${l.why.map(p => `<p>${esc(p)}</p>`).join('')}</section>
+      ${real.length ? '<section aria-labelledby="real-h"><h2 id="real-h">See it done</h2><div id="real"></div></section>' : ''}
       ${l.fig ? figure(l.fig) : ''}
       ${l.hear && canSpeak() ? `<section class="hear" aria-labelledby="hear-h"><h2 id="hear-h">Hear the difference</h2><p class="script">${renderScript(l.hear[1])}</p><div class="acts">${HEAR[l.hear[0]].map((t, i) => `<button class="btn" type="button" data-hear="${i}">${icon('play')}${t}</button>`).join('')}</div><p class="small muted">Read by your browser’s computer voice.</p></section>` : ''}
       <section><h2>How to do it</h2><ol class="steps">${l.how.map(s => `<li>${esc(s)}</li>`).join('')}</ol></section>
       ${l.swap ? `<section><h2>Swap this for that</h2><div class="swap"><div class="swap-h" aria-hidden="true"><span>Instead of</span><span>Try</span></div>${l.swap.map(([a, b]) => `<div><p><span class="sr">Instead of: </span>${esc(a)}</p><p><span class="sr">Try: </span>${esc(b)}</p></div>`).join('')}</div></section>` : ''}
       <section aria-labelledby="quiz-h"><h2 id="quiz-h">Check yourself</h2><form id="quiz" class="quiz"><fieldset><legend>${esc(l.quiz[0])}</legend>${opts.map((o, i) => `<label class="choice"><input type="radio" name="a" value="${i}" ${read && o.right ? 'checked' : ''}><span>${esc(o.text)}</span></label>`).join('')}</fieldset><div id="answer" role="status">${read ? answer(true, l) : ''}</div></form></section>
-      <section id="practise"><h2>${l.do.drill ? 'Now practise it' : 'Watch it, then practise it'}</h2>${practiceCard(l)}</section>
+      <section id="practise"><h2>Now practise it</h2>${practiceCard(l)}</section>
       ${vids.length ? `<section><h2>Watch an expert</h2><div class="grid-v two-up">${vids.map(v => videoCard(v, '').replace(/href="([^"]+)"/, `href="$1?lesson=${l.id}"`)).join('')}</div></section>` : ''}
       ${src.length ? `<section class="sources"><h2>Where this comes from</h2><ul>${src.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul></section>` : ''}
       <nav class="pager" aria-label="Lessons">${l.prev ? `<a class="btn" href="#/learn/${l.prev.id}">${icon('left')}Previous</a>` : '<span></span>'}${l.next ? `<a class="btn ${lessonDone(l) ? 'primary' : ''}" href="#/learn/${l.next.id}"><span>Next: ${esc(l.next.title)}</span>${icon('right')}</a>` : `<a class="btn" href="#/learn/checklist/${l.course.id}">See the checklist${icon('right')}</a>`}</nav>
     </article></div>`;
+  if (real.length) mountMoments($('#real'), real, { heading: 'h3' });
   $('#quiz').onsubmit = e => e.preventDefault();
   $('#quiz').onchange = e => {
     const ok = opts[+e.target.value].right;

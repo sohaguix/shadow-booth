@@ -3,7 +3,9 @@ import { esc, icon } from '../util.js';
 import { TRACKS, TALKS } from '../catalog.js';
 import { pathProgress, takesFor } from '../state.js';
 import { SOLID_SCORE, SOLID_TAKES, takeScore, grade, mmss } from '../scoring.js';
-import { face, scene } from '../presenter.js';
+import { photo, mini, initial } from '../pictures.js';
+import { QUICK_PIC } from '../../data/pictures.js';
+import { momentsFor } from '../moments.js';
 import { castOf, CAST } from '../../data/cast.js';
 import { paper } from '../cards.js';
 
@@ -11,9 +13,9 @@ export let title = 'Practise';
 const tabs = now => `<nav class="seg scroll" aria-label="Skill">${[...TRACKS.map(t => [t.id, t.name]), ['talks', 'Talks']].map(([id, n]) => `<a href="#/skills/${id}" ${id === now ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
 function talks(el) {
   title = 'Talks';
-  el.innerHTML = `<header class="page-head"><div><h1>Practise</h1><p>Watch a demo, give your own version, then see your gaps.</p></div>${tabs('talks')}</header>
-    <a class="cover slim" href="#/talk/quick" style="${paper('leo')}"><div><h2>Quick talk</h2><p>A surprise topic, 20 seconds to think, one minute to speak.</p><span class="btn primary">${icon('mic')}Give me a topic</span></div>${scene('leo', 'compare')}</a>
-    <div class="rows cols talks">${TALKS.map(t => { const l = takesFor('talk:' + t.id), best = l.length ? Math.max(...l.map(takeScore)) : null, who = castOf(t.id); return `<a class="row" href="#/talk/${t.id}">${face(who)}<span><span class="t">${esc(t.title)}</span><span class="s">Demo by ${CAST[who].name}. ${mmss(t.secs[0])} to ${mmss(t.secs[1])}</span></span>${best != null ? `<span class="tag ${grade(best)}">${best}</span>` : icon('right')}</a>`; }).join('')}</div>`;
+  el.innerHTML = `<header class="page-head"><div><h1>Practise</h1><p>Watch a real speaker, give your own version, then see your gaps.</p></div>${tabs('talks')}</header>
+    <a class="cover slim" href="#/talk/quick" style="${paper('leo')}"><div><h2>Quick talk</h2><p>A surprise topic, 20 seconds to think, one minute to speak.</p><span class="btn primary">${icon('mic')}Give me a topic</span></div>${photo(QUICK_PIC, { big: true })}</a>
+    <div class="rows cols talks">${TALKS.map(t => { const l = takesFor('talk:' + t.id), best = l.length ? Math.max(...l.map(takeScore)) : null, who = castOf(t.id); return `<a class="row" href="#/talk/${t.id}">${momentsFor(t.id)[0] ? mini(momentsFor(t.id)[0].video) : initial(who)}<span><span class="t">${esc(t.title)}</span><span class="s">${mmss(t.secs[0])} to ${mmss(t.secs[1])}</span></span>${best != null ? `<span class="tag ${grade(best)}">${best}</span>` : icon('right')}</a>`; }).join('')}</div>`;
 }
 export function render(el, [tab = 'accent']) {
   if (tab === 'talks') { talks(el); return; }

@@ -12,15 +12,22 @@ import * as learn from './views/learn.js';
 import * as skills from './views/skills.js';
 import * as talk from './views/talk.js';
 import * as speakers from './views/speakers.js';
+import * as voices from './views/voices.js';
+import * as guide from './views/guide.js';
+import * as watch from './views/watch.js';
 import * as more from './views/more.js';
 import { TEMPLATES } from '../data/templates.js';
+import { SKILLS, AREAS } from '../data/skills.js';
+import { MOMENTS } from '../data/voices.js';
+import { MOMENTS_REAL } from '../data/moments.js';
+import { CAST } from '../data/cast.js';
 import * as library from './views/library.js';
 import * as progress from './views/progress.js';
 import * as settingsView from './views/settings.js';
 
-const VIEWS = { home, plan, learn, speakers, skills, talk, library, more, progress, settings: settingsView };
-const NAV = [['home', 'Today', 'home'], ['plan', 'Plan', 'plan'], ['learn', 'Courses', 'learn'], ['speakers', 'Speakers', 'people'], ['skills', 'Practise', 'mic'], ['library', 'Library', 'library'], ['progress', 'Progress', 'chart'], ['settings', 'Settings', 'settings']];
-const TABS = [NAV[0], NAV[2], NAV[4], NAV[3], ['more', 'More', 'more']], HIDDEN = ['plan', 'library', 'progress', 'settings'];
+const VIEWS = { home, plan, learn, guide, watch, voices, speakers, skills, talk, library, more, progress, settings: settingsView };
+const NAV = [['home', 'Today', 'home'], ['plan', 'Plan', 'plan'], ['learn', 'Courses', 'learn'], ['guide', 'Skills', 'star'], ['watch', 'Watch and copy', 'eye'], ['skills', 'Practise', 'mic'], ['voices', 'Voices', 'sound'], ['speakers', 'Speakers', 'people'], ['library', 'Library', 'library'], ['progress', 'Progress', 'chart'], ['settings', 'Settings', 'settings']];
+const nav = k => NAV.find(n => n[0] === k), TABS = [nav('home'), nav('learn'), nav('skills'), ['watch', 'Watch', 'eye'], ['more', 'More', 'more']], HIDDEN = NAV.map(n => n[0]).filter(k => !['home', 'learn', 'skills', 'watch'].includes(k));
 let current = null, booted = false;
 
 function parse() {
@@ -46,7 +53,7 @@ async function route(keepScroll) {
     current = 'practice';
     $('#view').hidden = true;
     $('#studio').hidden = false;
-    shell(lessonById(query.get('lesson')) ? 'learn' : /^sp:/.test(query.get('from')) ? 'speakers' : rest[0] === 'drill' && placeOf(rest[1]) ? 'skills' : rest[0] === 'word' ? 'progress' : /^wu-/.test(rest[1]) ? 'home' : 'library');
+    shell(lessonById(query.get('lesson')) ? 'learn' : /^sp:/.test(query.get('from')) ? 'speakers' : rest[0] === 'drill' && placeOf(rest[1]) ? 'skills' : rest[0] === 'word' ? 'progress' : /^vl-/.test(rest[1]) ? 'voices' : /^wu-/.test(rest[1]) ? 'home' : 'library');
   } else {
     closeStudio();
     current = VIEWS[name] ? name : 'home';
@@ -67,9 +74,13 @@ function find(q) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean), ok = s => words.every(w => s.toLowerCase().includes(w));
   const out = [
     ...COURSES.filter(c => ok(`${c.name} ${c.title} ${c.goal} course`)).map(c => [c.title, 'Course', `#/learn/course/${c.id}`]),
+    ...SKILLS.filter(s => ok(`${s.name} ${s.what} ${AREAS.find(a => a.id === s.area).name} skill`)).map(s => [s.name, 'Skill', `#/guide/${s.id}`]),
     ...Object.entries(TEACHERS).filter(([, t]) => ok(`${t.name} ${t.learn} teacher speaker`)).map(([id, t]) => [t.name, 'Speaker', `#/speakers/${id}`]),
     ...LESSONS.filter(l => ok(`${l.title} ${l.key} ${l.module.name} ${l.course.name} lesson`)).map(l => [l.title, `Lesson, ${l.course.name}`, `#/learn/${l.id}`]),
+    ...MOMENTS_REAL.filter(m => ok(`${m.name} ${m.watch} ${nameOf(allVideos().find(v => v.id === m.video))}`)).map(m => [m.name, 'Watch and copy', `#/watch/${m.id}`]),
     ...GREAT_TALKS.filter(t => ok(`${t.who} ${t.title} ${t.topic} talk`)).map(t => [`${t.who}: ${t.title}`, 'Great talk', `#/speakers/talk/${t.id}`]),
+    ...MOMENTS.filter(m => ok(`${m.name} ${m.how} voice line`)).map((m, i) => [m.name, 'Voice line', `#/voices/${Object.keys(CAST)[i]}/${m.id}`]),
+    ...Object.entries(CAST).filter(([, c]) => ok(`${c.name} ${c.accent} voice`)).map(([id, c]) => [c.name, 'Voice', `#/voices/${id}/hello`]),
     ...TEMPLATES.filter(t => ok(`${t.name} ${t.use} template`)).map(t => [t.name, 'Template', `#/library/templates/${t.id}`]),
     ...PHRASES.filter(p => ok(`${p.name} ${p.when} phrases`)).map(p => [p.name, 'Phrases', `#/library/phrases`]),
     ...UNITS.filter(u => ok(`${u.title} ${u.skill} ${u.search}`)).map(u => [u.title, placeOf(u.id).track.unit, `#/practice/drill/${u.id}`]),
@@ -91,7 +102,7 @@ function drawHits() {
 function openSearch() { if (S.busy || $('dialog[open]')) return; $('#search-q').value = ''; sel = 0; hits = find(''); drawHits(); $('#search').showModal(); }
 function initSearch() {
   const mac = /Mac|iPhone|iPad/.test(navigator.platform), d = $('#search');
-  $('#open-search').innerHTML = `${icon('search')}<span>Search lessons, speakers and videos</span><kbd>${mac ? '⌘' : 'Ctrl '}K</kbd>`;
+  $('#open-search').innerHTML = `${icon('search')}<span>Search lessons, skills and videos</span><kbd>${mac ? '⌘' : 'Ctrl '}K</kbd>`;
   $('#open-search').onclick = openSearch;
   $('#search-q').oninput = e => { hits = find(e.target.value); sel = 0; drawHits(); };
   d.onclick = e => { if (e.target === d || e.target.closest('.hit')) d.close(); };

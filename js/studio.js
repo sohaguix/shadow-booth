@@ -10,7 +10,10 @@ import { catalog, getVideo, getLines, findClips, hasClip, lessonsFor, unitById, 
 import { S, settings, setSetting, changed, findDrill, clipsOf, takesFor, unitStatus, removeTakes, restoreTakes, removeItem, putItem } from './state.js';
 import { Store } from './store.js';
 import { openDrillEditor } from './drill-editor.js';
+import { perform } from './demo.js';
+import { CAST } from '../data/cast.js';
 
+let actor = null; // shows the voice line's words and melody
 let lessonHere = false; // opened from a lesson, so the way back is already on screen
 let st = null; // what the screen is showing: { target, lines, lineState, wordAt, clip }
 let playing = false, rec = null, speech = null, round = 'idle', early = false, loop = false, zoom = true, drag = null, wave = null;
@@ -36,6 +39,7 @@ export function closeStudio() {
   stopAll();
   setPlaying(false);
   S.target = S.review = null;
+  actor?.leave(); actor = null; $('#actor').hidden = true; $('#actor').innerHTML = '';
 }
 export async function openStudio(kind, id, opts = {}) {
   closeStudio();
@@ -44,7 +48,7 @@ export async function openStudio(kind, id, opts = {}) {
     const d = kind === 'word' ? wordDrill(id.toLowerCase().slice(0, 40)) : findDrill(id);
     if (!d) return false;
     t = { type: 'drill', drill: d, focus: null, start: 0, end: 0 };
-    back = kind === 'word' ? ['#/progress', 'Progress'] : placeOf(id) ? [`#/skills/${placeOf(id).track.id}`, placeOf(id).track.name] : /^wu-/.test(id) ? ['#/home', 'Today'] : /^ph-/.test(id) ? ['#/library/phrases', 'Phrases'] : ['#/library/drills', 'My scripts'];
+    back = kind === 'word' ? ['#/progress', 'Progress'] : placeOf(id) ? [`#/skills/${placeOf(id).track.id}`, placeOf(id).track.name] : /^wu-/.test(id) ? ['#/home', 'Today'] : d.moment ? [`#/voices/${d.who}/${d.moment}`, 'Voices'] : /^ph-/.test(id) ? ['#/library/phrases', 'Phrases'] : ['#/library/drills', 'My scripts'];
   } else if (kind === 'clip') {
     const c = S.items.find(i => i.id === id && i.kind === 'clip');
     if (!c || (c.source === 'file' && !S.files.some(f => f.id === c.fileId))) return false;
@@ -71,6 +75,7 @@ export async function openStudio(kind, id, opts = {}) {
   if (t.type === 'drill') {
     const d = t.drill;
     if (d.audio) showDrillAudio(d).catch(() => toast('The model recording didn’t load, so read this one on your own.')); else hidePlayer();
+    if (d.moment) { $('#actor').hidden = false; actor = perform($('#actor'), d.id, { clock: () => ({ t: Player.kind === 'drill' ? Player.el.currentTime : 0, on: Player.kind === 'drill' && !Player.el.paused }) }); actor.ready.catch(() => {}); Player.el.addEventListener('play', actor.wake); }
     if (d.words?.length === 1) $('#words-h').textContent = 'Hear it'; else $('#words-h').textContent = 'Hear these words';
   } else if (t.type === 'yt') {
     showYouTube(t.videoId, t.start);
@@ -101,7 +106,7 @@ function renderHead() {
     const lesson = !lessonHere && lessonForUnit(unit.id);
     acts = (lesson ? `<a class="btn" href="#/learn/${lesson.id}">${icon('learn')}Lesson</a>` : '') + go(order[i - 1], 'Previous unit', 'left') + go(order[i + 1], 'Next unit', 'right');
   } else if (t.type === 'drill') {
-    meta = t.drill.word ? '' : `${plural(countWords(t.drill.lines.join(' ')), 'word')}${t.drill.audio ? `. Model voice: ${DRILL_VOICE}` : ''}`;
+    meta = t.drill.word ? '' : `${plural(countWords(t.drill.lines.join(' ')), 'word')}${t.drill.audio ? `. ${t.drill.who ? `Said by ${CAST[t.drill.who].name}, ${CAST[t.drill.who].accent} accent` : `Model voice: ${DRILL_VOICE}`}` : ''}`;
     if (t.drill.kind === 'drill') acts = `<button class="btn" data-act="edit-drill">${icon('edit')}Edit</button><button class="btn" data-act="del-drill">${icon('trash')}Delete</button>`;
   } else if (t.type === 'yt') {
     const v = getVideo(t.videoId);

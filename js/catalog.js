@@ -3,6 +3,7 @@
 import { DRILLS, UNITS as ACCENT, PATH, DRILL_VOICE } from '../data/content.js';
 import { COURSES as LIST, DAY_LESSONS } from '../data/course/index.js';
 import { TEACHERS, GREAT_TALKS } from '../data/speakers.js';
+import { VOICE_LINES } from '../data/voices.js';
 import { PHRASES, PROMPTS } from '../data/phrases.js';
 import { WARMUPS, ARTICULATION, ARTICULATION_LEVELS, SPEAKING, SPEAKING_LEVELS, TALKS, PROGRAM, QUICK } from '../data/speaker.js';
 
@@ -90,7 +91,7 @@ export const TRACKS = [
   { id: 'articulation', name: 'Articulation', unit: 'Articulation unit', levels: ARTICULATION_LEVELS, intro: 'Train your lips, tongue and jaw so every word arrives.' },
   { id: 'speaking', name: 'Public speaking', unit: 'Speaking unit', levels: SPEAKING_LEVELS, intro: 'Voice, message, openings, closings and staying calm in the room.' },
 ];
-const byId = new Map([...ACCENT, ...ARTICULATION, ...SPEAKING, ...DRILLS, ...WARMUPS, ...PHRASES.map(p => ({ id: 'ph-' + p.id, title: p.name, skill: 'Phrases', cue: p.cue, lines: p.lines }))].map(u => [u.id, u]));
+const byId = new Map([...ACCENT, ...ARTICULATION, ...SPEAKING, ...DRILLS, ...WARMUPS, ...PHRASES.map(p => ({ id: 'ph-' + p.id, title: p.name, skill: 'Phrases', cue: p.cue, lines: p.lines })), ...VOICE_LINES].map(u => [u.id, u]));
 const places = new Map();
 for (const t of TRACKS) { t.order = t.levels.flatMap(l => l.units); for (const l of t.levels) for (const id of l.units) places.set(id, { track: t, level: l }); }
 export const placeOf = id => places.get(id) || null; // which track and level a unit belongs to

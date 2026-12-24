@@ -68,7 +68,7 @@ export function render(el, _, rerender) {
   $('#wipe').onclick = async () => {
     if (!(await confirmBox({ title: 'Delete all your data?', body: `${plural(S.takes.length, 'take')}, your scripts, saved lines and files will be removed from this browser. This can’t be undone, so export a backup first if you might want them.`, yes: 'Delete all data' }))) return;
     for (const n of ['items', 'files', 'takes']) await Store.clear(n);
-    for (const k of ['program', 'earned', 'bestStreak', 'lessons']) Prefs.set(k, null);
+    for (const k of ['program', 'earned', 'bestStreak', 'lessons', 'skill-steps']) Prefs.set(k, null);
     Object.assign(settings, { earned: {}, bestStreak: 0 });
     await loadState();
     changed('all');

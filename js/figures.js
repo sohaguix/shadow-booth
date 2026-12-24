@@ -1,32 +1,40 @@
 // The pictures in lessons, drawn from data. figure([type, ...data, caption]) returns HTML.
-// A lesson names the pose, the bars or the steps, so new lessons need no new drawing.
-import { portrait } from './presenter.js';
+// A lesson names the mouth, the bars or the steps, so new lessons need no new drawing. Hands, eyes and posture are shown by real people (js/moments.js).
 import { esc, icon } from './util.js';
 
 const svg = (w, h, body, cls = '') => `<svg viewBox="0 0 ${w} ${h}" class="${cls}" aria-hidden="true">${body}</svg>`;
 const verdict = (ok, text) => `<span class="verdict ${ok ? 'ok' : 'no'}">${icon(ok ? 'check' : 'x')}<span class="sr">${ok ? 'Do: ' : 'Avoid: '}</span>${esc(text)}</span>`;
 
-// ---------------------------------------------------------------- people
-const arrow = (x1, y1, x2, y2) => { const a = Math.atan2(y2 - y1, x2 - x1), p = d => `${x2 - 15 * Math.cos(a + d)} ${y2 - 15 * Math.sin(a + d)}`; return `<path class="f-arrow" d="M${x1} ${y1}L${x2} ${y2}M${p(0.6)}L${x2} ${y2}L${p(-0.6)}"/>`; };
-// The same drawn speaker as in the demos. Grey clothes mean "not like this".
-const AS = { count: 'three', size: 'big', grow: 'up', palm: 'offer', welcome: 'open', high: 'tense', low: 'breathe' };
-const ADD = {
-  pockets: '<path class="f-pocket" d="M152 296L176 336V360H140V312zM248 296L224 336V360H260V312z"/><path class="f-seam" d="M152 296L176 336M248 296L224 336"/>',
-  compare: '<circle class="f-dot" cx="62" cy="212" r="14"/><rect class="f-dot" x="324" y="198" width="28" height="28" rx="4"/>', grow: arrow(384, 250, 384, 120), size: arrow(24, 178, -4, 178) + arrow(376, 178, 404, 178),
-  high: arrow(92, 196, 92, 140) + arrow(308, 196, 308, 140), low: arrow(116, 330, 74, 330) + arrow(284, 330, 326, 330),
-};
-const person = (name, ok) => { const tall = /^(stand|slouch)$/.test(name); return portrait(AS[name] || name, { box: tall ? '20 40 360 730' : '-14 40 428 312', cls: `${ok ? 'ok' : 'no'} ${tall ? 'tall' : ''}`, extra: ADD[name] || '' }); };
-
-// ---------------------------------------------------------------- mouths, seen from the front
+// ---------------------------------------------------------------- mouths
+// Mouths from the front, painted with light and shade. [half width, half height of the lips, half width, half height of the opening, what shows inside]
 const MOUTHS = {
-  shut: [36, 9, 27, 2.5], open: [31, 31, 22, 22, 'tt'], closed: [31, 9, 0, 0], round: [19, 20, 9, 10], wide: [40, 15, 31, 7.5, 'full'], th: [34, 19, 26, 11, 'th'], vee: [34, 16, 26, 8, 'vee'],
+  shut: [37, 11, 0, 0], open: [32, 31, 23, 21, 'tt'], closed: [31, 10, 0, 0], round: [23, 19, 10.5, 9.5], wide: [41, 17, 32, 8, 'full'], th: [35, 21, 27, 11, 'th'], vee: [35, 18, 27, 9, 'vee'],
 };
 function mouth(name) {
-  const [rx, ry, ix, iy, inside] = MOUTHS[name], id = 'm' + Math.random().toString(36).slice(2, 8);
-  const extra = { tt: `<rect class="f-teeth" x="40" y="${50 - iy}" width="40" height="9"/><ellipse class="f-tongue" cx="60" cy="${50 + iy}" rx="16" ry="11"/>`, full: '<rect class="f-teeth" x="26" y="42" width="68" height="16"/><path d="M28 50h64" stroke="rgb(0 0 0/.25)"/>', th: `<rect class="f-teeth" x="30" y="${50 - iy}" width="60" height="8"/>`, vee: '<rect class="f-teeth" x="30" y="40" width="60" height="20"/>' }[inside] || '';
-  return svg(120, 100, `<defs><clipPath id="${id}"><ellipse cx="60" cy="50" rx="${ix}" ry="${iy}"/></clipPath></defs><ellipse class="f-lip" cx="60" cy="50" rx="${rx}" ry="${ry}"/>
-    ${ix ? `<g clip-path="url(#${id})"><rect class="f-dark" width="120" height="100"/>${extra}</g>` : `<path class="f-crease" d="M${61 - rx} 50q${rx - 1} 5 ${2 * rx - 2} 0"/>`}
-    ${inside === 'th' ? '<ellipse class="f-tongue" cx="60" cy="56" rx="15" ry="7.5"/>' : inside === 'vee' ? '<path class="f-teeth" d="M42 50h36v8q-18 5-36 0z"/>' : ''}`, 'mouth');
+  const [rx, ry, ix, iy, inside] = MOUTHS[name], id = 'm' + Math.random().toString(36).slice(2, 8), x = k => 60 + rx * k, y = k => 50 + ry * k, g = k => `url(#${id}${k})`;
+  const stops = list => list.map(([at, c, o = 1]) => `<stop offset="${at}" stop-color="${c}" stop-opacity="${o}"/>`).join('');
+  const mid = ix ? `A${ix} ${iy} 0 0 ` : '', edge = 60 - (ix || rx * 0.94);
+  const teeth = (ty, h, w = ix) => `<rect x="${60 - w}" y="${ty}" width="${2 * w}" height="${h}" rx="3" fill="${g('t')}"/>${[-15, -5, 5, 15].map(d => `<path d="M${60 + d} ${ty + 1}v${h - 2}" stroke="#B9AFA6" stroke-opacity=".45" stroke-width=".7"/>`).join('')}`;
+  const tongue = (ty, w, h) => `<ellipse cx="60" cy="${ty}" rx="${w}" ry="${h}" fill="${g('g')}"/><path d="M60 ${ty - h * 0.55}v${h * 0.9}" stroke="#A8444A" stroke-opacity=".5" stroke-width="1.2" stroke-linecap="round"/>`;
+  const show = { tt: teeth(50 - iy - 1, 9) + tongue(50 + iy - 1, 17, 11), full: teeth(42, 8) + teeth(50.6, 8), th: teeth(50 - iy - 1, 8), vee: teeth(40, 13) }[inside] || '';
+  return svg(120, 100, `<defs>
+      <radialGradient id="${id}s" cx=".45" cy=".3" r=".85">${stops([[0, '#F3CDB2'], [0.6, '#E3AE8E'], [1, '#C98C6C']])}</radialGradient>
+      <linearGradient id="${id}u" x1="0" y1="0" x2="0" y2="1">${stops([[0, '#C9736B'], [0.65, '#AE544F'], [1, '#8E3D3B']])}</linearGradient>
+      <linearGradient id="${id}l" x1="0" y1="0" x2="0" y2="1">${stops([[0, '#A74E4A'], [0.4, '#D5817A'], [1, '#BC645D']])}</linearGradient>
+      <radialGradient id="${id}d" cx=".5" cy=".35" r=".75">${stops([[0, '#2A0C0E'], [1, '#5A1D20']])}</radialGradient>
+      <linearGradient id="${id}t" x1="0" y1="0" x2="0" y2="1">${stops([[0, '#D9D0C6'], [0.35, '#FFFDF8'], [1, '#EAE3DA']])}</linearGradient>
+      <radialGradient id="${id}g" cx=".5" cy=".25" r=".8">${stops([[0, '#EE9A97'], [1, '#B84F55']])}</radialGradient>
+      <filter id="${id}b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
+      <clipPath id="${id}c"><ellipse cx="60" cy="50" rx="${ix}" ry="${iy}"/></clipPath></defs>
+    <rect width="120" height="100" rx="8" fill="${g('s')}"/>
+    <path d="M55 ${y(-1.15) - 14}q-2 8-3 13M65 ${y(-1.15) - 14}q2 8 3 13" stroke="#B77758" stroke-opacity=".4" stroke-width="2.5" fill="none" stroke-linecap="round" filter="${g('b')}"/>
+    <ellipse cx="60" cy="${y(1.25) + 5}" rx="${rx * 0.62}" ry="4.5" fill="#A96747" opacity=".55" filter="${g('b')}"/>
+    <path d="M${x(-1)} 50C${x(-0.7)} ${y(-0.62)} ${x(-0.34)} ${y(-1.16)} ${x(-0.17)} ${y(-1.08)}Q60 ${y(-1.08) + Math.min(5, ry * 0.24)} ${x(0.17)} ${y(-1.08)}C${x(0.34)} ${y(-1.16)} ${x(0.7)} ${y(-0.62)} ${x(1)} 50Z" fill="${g('u')}"/>
+    <path d="M${x(-1)} 50C${x(-0.66)} ${y(0.95)} ${x(-0.36)} ${y(1.24)} 60 ${y(1.24)}S${x(0.66)} ${y(0.95)} ${x(1)} 50Z" fill="${g('l')}"/>
+    ${ix ? `<ellipse cx="60" cy="50" rx="${ix}" ry="${iy}" fill="${g('d')}"/><g clip-path="${g('c')}">${show}</g><path d="M${edge} 50A${ix} ${iy} 0 0 1 ${120 - edge} 50" fill="none" stroke="#7A2F2E" stroke-opacity=".55" stroke-width="1.6"/>` : `<path d="M${x(-0.96)} 50Q${x(-0.4)} ${name === 'shut' ? 52.5 : 48.5} 60 51T${x(0.96)} 50" fill="none" stroke="#6F2A2A" stroke-width="2" stroke-linecap="round"/>`}
+    ${inside === 'th' ? tongue(55, 16, 8) : ''}
+    <ellipse cx="${x(-0.12)}" cy="${(50 + iy + y(1.24)) / 2 + (ix ? 0 : 1)}" rx="${rx * 0.36}" ry="${Math.max(1.5, (ry * 1.24 - iy) * 0.2)}" fill="#fff" opacity=".5" filter="${g('b')}"/>
+    <path d="M${x(-0.4)} ${y(-0.94)}Q${x(-0.2)} ${y(-1.15)} 60 ${y(-1.08) + Math.min(5, ry * 0.24)}" stroke="#F6C9BC" stroke-opacity=".7" stroke-width="1.4" fill="none" stroke-linecap="round"/>`, 'mouth');
 }
 
 // ---------------------------------------------------------------- everything else
@@ -37,8 +45,6 @@ function curve(v) {
 }
 const TYPES = {
   chain: steps => `<ol class="f-chain n${steps.length}">${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`,
-  people: list => `<div class="f-people n${list.length}">${list.map(([label, pose, ok]) => `<div>${person(pose, ok)}${verdict(ok, label)}</div>`).join('')}</div>`,
-  breath: () => `<div class="f-people">${[['Shoulders lift: a small, tight breath', 'high', 0], ['Belly and ribs widen: a full breath', 'low', 1]].map(([label, pose, ok]) => `<div>${person(pose, ok)}${verdict(ok, label)}</div>`).join('')}</div>`,
   mouths: list => `<div class="f-people n${list.length}">${list.map(([label, m, ok]) => `<div>${mouth(m)}${verdict(ok, label)}</div>`).join('')}</div>`,
   levels: list => rows(list, (v, ok) => `<div class="f-bars ${ok ? 'ok' : 'no'}" aria-hidden="true">${v.map(n => `<i style="height:${n * 10}%"></i>`).join('')}</div>`),
   tune: list => rows(list, (v, ok) => svg(400, 66, `<path class="f-tune ${ok ? 'ok' : 'no'}" d="${curve(v)}"/>`)),
@@ -52,8 +58,6 @@ const TYPES = {
   arc: () => `<div class="f-arc">${svg(400, 110, '<path class="f-tune ok" d="M8 88C70 88 90 70 130 62S210 14 262 14S330 78 392 70"/><circle class="f-you" cx="30" cy="87" r="6"/><circle class="f-you" cx="140" cy="59" r="6"/><circle class="f-you" cx="262" cy="14" r="6"/><circle class="f-you" cx="372" cy="73" r="6"/>')}<ol><li><b>Scene</b>Where, when, who</li><li><b>Trouble</b>What went wrong</li><li><b>Turning point</b>Go slowly here</li><li><b>Meaning</b>What it’s worth to them</li></ol></div>`,
   slides: () => `<div class="f-people wide"><div>${svg(240, 135, `<rect class="f-slide" x="1" y="1" width="238" height="133" rx="5"/><rect class="f-ink" x="16" y="14" width="70" height="7" rx="2"/>${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<circle class="f-grey" cx="19" cy="${35 + i * 12}" r="1.750"/><rect class="f-grey" x="26" y="${33 + i * 12}" width="${[196, 182, 200, 170, 194, 188, 160, 198][i]}" height="4" rx="1.500"/>`).join('')}`)}${verdict(0, 'A page to read out')}</div>
     <div>${svg(240, 135, '<rect class="f-slide" x="1" y="1" width="238" height="133" rx="5"/><rect class="f-ink" x="16" y="14" width="168" height="11" rx="2"/><rect class="f-ink" x="16" y="30" width="96" height="11" rx="2"/><rect class="f-grey" x="40" y="92" width="34" height="28" rx="2"/><rect class="f-grey" x="86" y="84" width="34" height="36" rx="2"/><rect class="f-talk ok" x="132" y="52" width="34" height="68" rx="2"/><path class="f-arrow" d="M184 84L184 56M178 63l6-8 6 8"/>')}${verdict(1, 'One headline and one picture')}</div></div>`,
-  camera: () => `<div class="f-people wide"><div>${svg(240, 135, '<rect class="f-room no" x="1" y="1" width="238" height="133" rx="5"/><rect class="f-window" x="60" y="6" width="120" height="84" rx="3"/><path class="f-shade" d="M62 134q0-38 44-42h28q44 4 44 42z"/><ellipse class="f-shade" cx="120" cy="42" rx="33" ry="48"/>')}${verdict(0, 'Low camera, window behind you')}</div>
-    <div>${svg(240, 135, '<rect class="f-room" x="1" y="1" width="238" height="133" rx="5"/><path class="f-body lit" d="M66 134q0-32 38-36h32q38 4 38 36z"/><path class="f-skin-line" style="stroke-width:18" d="M120 74v24"/><circle class="f-skin" cx="120" cy="58" r="27"/><path class="f-hair" d="M92 58a28 28 0 0 1 56 0q-9-15-28-15t-28 15z"/><circle cx="111" cy="60" r="2.500" class="f-dark"/><circle cx="129" cy="60" r="2.500" class="f-dark"/><path d="M111 70q9 7 18 0" fill="none" stroke="#5B2A22" stroke-width="2.500" stroke-linecap="round"/>')}${verdict(1, 'Eye level, light on your face')}</div></div>`,
 };
 export function figure([type, ...rest]) {
   const caption = typeof rest.at(-1) === 'string' ? rest.pop() : '';
